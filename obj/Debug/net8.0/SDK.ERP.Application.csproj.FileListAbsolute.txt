@@ -1,0 +1,3 @@
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Application.dll
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\refint\SDK.ERP.Application.dll
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Application.pdb

@@ -1,0 +1,42 @@
+# ==============================================================================
+# KUZU PHONICS STATEWIDE PLATFORM - DOCKER COMPOSE STACK (MOD-06)
+# Includes: Node.js API + Mobile/Web Portal Server & PostgreSQL 16 Enterprise
+# ==============================================================================
+
+version: '3.9'
+
+services:
+  kuzu-postgres:
+    image: postgres:16-alpine
+    container_name: kuzu_phonics_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kuzu_sikkim_2026}
+      POSTGRES_DB: ${POSTGRES_DB:-kuzu_phonics_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kuzu_pgdata:/var/lib/postgresql/data
+      - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  kuzu-app:
+    build: .
+    container_name: kuzu_phonics_platform
+    restart: always
+    depends_on:
+      - kuzu-postgres
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://postgres:kuzu_sikkim_2026@kuzu-postgres:5432/kuzu_phonics_db
+      JWT_SECRET: ${JWT_SECRET:-kuzu_phonics_sikkim_diet_gangtok_secret_key_2026}
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/public/uploads:/usr/src/kuzu-phonics/backend/public/uploads
+      - ./backend/data:/usr/src/kuzu-phonics/backend/data
+
+volumes:
+  kuzu_pgdata:
+

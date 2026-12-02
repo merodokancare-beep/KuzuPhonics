@@ -1,0 +1,32 @@
+{
+  "name": "kuzu-phonics-backend",
+  "version": "1.0.0",
+  "description": "Cloud Backend API & 4-Tier Hierarchical Governance Platform for Kuzu Phonics (DIET Gangtok, Government of Sikkim)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/database/runSeed.js",
+    "test": "node tests/e2e_verify.js"
+  },
+  "keywords": [
+    "kuzu-phonics",
+    "diet-gangtok",
+    "sikkim",
+    "education",
+    "phonics",
+    "fln",
+    "ncf-fs-2022"
+  ],
+  "author": "Kuzu Phonics Development Team",
+  "license": "Proprietary",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "appId": "in.gov.sikkim.diet.kuzuphonics",
+  "appName": "Kuzu Phonics",
+  "webDir": "mobile-app",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1800,
+      "backgroundColor": "#0F172A",
+      "showSpinner": false
+    },
+    "Camera": {
+      "presentationStyle": "fullscreen"
+    }
+  },
+  "ios": {
+    "contentInset": "always",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true
+  }
+}
+

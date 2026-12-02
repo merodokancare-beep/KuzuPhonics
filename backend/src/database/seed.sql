@@ -1,0 +1,123 @@
+-- ==============================================================================
+-- KUZU PHONICS SEED DATA (SIKKIM STATEWIDE DEPLOYMENT)
+-- Authentic Pilot Data extracted from DIET Gangtok Guidelines
+-- ==============================================================================
+
+-- 1. SEED 6 DISTRICTS OF SIKKIM
+INSERT INTO districts (id, name, code) VALUES
+(1, 'Gangtok', 'GTK'),
+(2, 'Namchi', 'NAM'),
+(3, 'Mangan', 'MGN'),
+(4, 'Gyalshing', 'GYL'),
+(5, 'Soreng', 'SRG'),
+(6, 'Pakyong', 'PKY')
+ON CONFLICT (id) DO NOTHING;
+
+-- 2. SEED SAMPLE EDUCATIONAL BLOCKS
+INSERT INTO blocks (id, district_id, name, code) VALUES
+(1, 1, 'Gangtok Block', 'GTK-BLK-01'),
+(2, 1, 'Khamdong Block', 'GTK-BLK-02'),
+(3, 2, 'Namchi Block', 'NAM-BLK-01'),
+(4, 2, 'Jorethang Block', 'NAM-BLK-02'),
+(5, 3, 'Mangan Block', 'MGN-BLK-01'),
+(6, 4, 'Gyalshing Block', 'GYL-BLK-01'),
+(7, 5, 'Soreng Block', 'SRG-BLK-01'),
+(8, 6, 'Pakyong Block', 'PKY-BLK-01')
+ON CONFLICT (id) DO NOTHING;
+
+-- 3. SEED SAMPLE GOVERNMENT PRIMARY SCHOOLS (UDISE+ CODES)
+INSERT INTO schools (id, udise_code, name, block_id, district_id, category) VALUES
+(1, '11010100101', 'Government Primary School Deorali', 1, 1, 'Government Primary School'),
+(2, '11010100202', 'Government Primary School Tadong', 1, 1, 'Government Primary School'),
+(3, '11020100103', 'Government Primary School Namchi Central', 3, 2, 'Government Primary School'),
+(4, '11030100104', 'Government Primary School Mangan Bazaar', 5, 3, 'Government Primary School'),
+(5, '11040100105', 'Government Primary School Gyalshing', 6, 4, 'Government Primary School'),
+(6, '11050100106', 'Government Primary School Soreng Upper', 7, 5, 'Government Primary School'),
+(7, '11060100107', 'Government Primary School Pakyong Village', 8, 6, 'Government Primary School')
+ON CONFLICT (id) DO NOTHING;
+
+-- 4. SEED SYSTEM MODULES REGISTRY (CURRENT & NEAR-FUTURE MODULES)
+INSERT INTO system_modules (module_code, title, description, is_enabled, config) VALUES
+('PHONICS', 'Kuzu Phonics Foundational Literacy', 'Standard synthetic phonics curriculum for Class LKG and UKG', TRUE, '{"grades": ["LKG", "UKG"], "active_months": 5}'::jsonb),
+('NUMERACY', 'Kuzu Ganit Foundational Numeracy', 'Pre-math, number sense & manipulatives module (Ready for Plug-in)', FALSE, '{"grades": ["LKG", "UKG"]}'::jsonb),
+('CLASS1_3_FLN', 'Primary Grade FLN Expansion', 'Class 1, 2, and 3 advanced reading roadmaps (Ready for Plug-in)', FALSE, '{"grades": ["1", "2", "3"]}'::jsonb),
+('HPC_EXPORT', 'Holistic Progress Card (HPC) 360 PDF Generator', 'Automated report cards compliant with NCF-FS / CBSE (Ready for Plug-in)', FALSE, '{"format": "PDF", "standard": "NCF-FS-2022"}'::jsonb)
+ON CONFLICT (module_code) DO NOTHING;
+
+-- 5. SEED IN-PERSON TRAINING SESSION AT DIET GANGTOK
+INSERT INTO training_sessions (id, session_code, title, venue, session_date, qr_token_hash, is_active) VALUES
+('a0000000-0000-0000-0000-000000000001', 'DIET-GTK-TRG-2026-C1', 'Statewide Master Training for LKG & UKG Primary Teachers', 'DIET Gangtok Academic Auditorium', '2026-07-04', 'DIET_GTK_QR_TOKEN_VERIFIED_2026', TRUE)
+ON CONFLICT (session_code) DO NOTHING;
+
+-- 6. SEED CORE ACCOUNTS ACROSS 4 TIERS
+-- Note: Pre-hashed password for 'Kuzu@123'
+-- Hash: $2a$10$wT0lVl8C9zW8tq3b4V1Z6eZ9k2Y5uH8wM1s7vB3nQ6pL4oK9jD7eW
+INSERT INTO users (id, email, phone, password_hash, full_name, role, assigned_grade, school_id, block_id, district_id, is_active, training_verified_at) VALUES
+('11111111-1111-1111-1111-111111111111', 'diet.superadmin@sikkim.gov.in', '9800000001', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Dr. P. Sharma (DIET Gangtok Academic Apex)', 'SUPER_ADMIN', 'NONE', NULL, NULL, NULL, TRUE, CURRENT_TIMESTAMP),
+('22222222-2222-2222-2222-222222222222', 'district.gangtok@sikkim.gov.in', '9800000002', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Shri T. Bhutia (Joint Director - Gangtok District)', 'DISTRICT_ADMIN', 'NONE', NULL, NULL, 1, TRUE, CURRENT_TIMESTAMP),
+('33333333-3333-3333-3333-333333333333', 'block.gangtok@sikkim.gov.in', '9800000003', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Smt. D. Lepcha (BRCC - Gangtok Block)', 'BLOCK_ADMIN', 'NONE', NULL, 1, 1, TRUE, CURRENT_TIMESTAMP),
+('44444444-4444-4444-4444-444444444444', 'teacher.lkg@sikkim.gov.in', '9800000004', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Ms. Anjali Rai (Class LKG Teacher)', 'TEACHER', 'LKG', 1, 1, 1, TRUE, CURRENT_TIMESTAMP),
+('55555555-5555-5555-5555-555555555555', 'teacher.ukg@sikkim.gov.in', '9800000005', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Mr. Pemba Sherpa (Class UKG Teacher)', 'TEACHER', 'UKG', 1, 1, 1, TRUE, CURRENT_TIMESTAMP)
+ON CONFLICT (email) DO NOTHING;
+
+-- 7. SEED PHONICS CURRICULUM SYLLABUS (JULY TO NOVEMBER)
+INSERT INTO phonics_curriculums (id, grade, month_name, week_number, theme_name, target_phonemes, learning_outcomes, four_blocks_mapping) VALUES
+-- LKG CURRICULUM
+(1, 'LKG', 'JULY', 1, 'Sound Safari & Auditory Discrimination', ARRAY['/s/', '/a/', '/t/'], 'Develops auditory discrimination and environmental sound recognition', 'Letters and Sounds'),
+(2, 'LKG', 'JULY', 2, 'Rhythm and Rhymes with Kuzu', ARRAY['/p/', '/i/', '/n/'], 'Recognizes beginning sounds in familiar words and connects to Kuzu Song', 'Letters and Sounds'),
+(3, 'LKG', 'AUGUST', 1, 'Nature Walk & Echo Sounds', ARRAY['/c/', '/k/', '/e/'], 'Identifies environmental sound sources and mimics short vowel sounds', 'Working with Words'),
+(4, 'LKG', 'SEPTEMBER', 1, 'Mystery Bags & Tactile Sounds', ARRAY['/m/', '/d/', '/g/'], 'Tactile sand tray tracing and auditory matching', 'Letters and Sounds'),
+
+-- UKG CURRICULUM
+(5, 'UKG', 'JULY', 1, 'Race Car CVC Blending', ARRAY['/s/', '/a/', '/t/', '/p/', '/i/', '/n/'], 'Blends 3 phonemes into CVC words (sat, pat, tap, pin)', 'Working with Words'),
+(6, 'UKG', 'JULY', 2, 'Onset & Rime Word Families', ARRAY['/at/', '/an/', '/it/'], 'Manipulates onset and rime to generate new rhyming words', 'Guided Reading'),
+(7, 'UKG', 'AUGUST', 1, 'Hopscotch Digraph Adventures', ARRAY['/ch/', '/sh/', '/th/'], 'Recognizes consonant digraphs and segments words during active physical play', 'Letters and Sounds'),
+(8, 'UKG', 'SEPTEMBER', 1, 'Decodable Mini-Story Creation', ARRAY['/ee/', '/oo/', '/ai/'], 'Reads decodable sentence strips and writes simple words phonetically', 'Writing')
+ON CONFLICT (id) DO NOTHING;
+
+-- 8. SEED STANDARDIZED PHONICS TASKS WITH INTERACTIVE REFERENCE VIDEOS
+INSERT INTO phonics_tasks (id, curriculum_id, activity_code, title, target_grade, day_number, estimated_duration_minutes, instruction_script, tlm_requirements, reference_audio_url, reference_video_url, interactive_cue_points) VALUES
+(1, 1, 'KP-LKG-JUL-W1-A1', 'Sound Jump with /s/ and /a/', 'LKG', 1, 15,
+'1. Gather students in a circle around the Kuzu mascot cutout.
+2. Play the reference studio sound for /s/ (make slithering snake gesture).
+3. Have students jump when they hear words starting with /s/ (sun, snake, spoon).
+4. Repeat for short /a/ (apple, ant).
+5. Conduct 3-level assessment using the in-app rubric.',
+ARRAY['Kuzu mascot cutout', 'Letter cards S and A', 'Audio speaker'],
+'https://cdn.sikkim.gov.in/kuzu/audio/phoneme_s_a.mp3',
+'https://cdn.sikkim.gov.in/kuzu/video/model_demo_lkg_w1.mp4',
+'[
+  {"timestamp": 12, "type": "HOTSPOT", "title": "Phoneme /s/", "audio_url": "https://cdn.sikkim.gov.in/kuzu/audio/s.mp3", "mouth_guidance": "Teeth closed, tongue behind upper teeth, continuous hissing air"},
+  {"timestamp": 35, "type": "SLOW_MO", "title": "Short /a/ Articulation", "mouth_guidance": "Jaw dropped open wide, tongue relaxed at bottom of mouth"},
+  {"timestamp": 75, "type": "CHECKPOINT", "question": "Did the students isolate the initial sound or whole word?", "options": ["Initial sound only", "Blended whole word"]}
+]'::jsonb),
+
+(2, 5, 'KP-UKG-JUL-W1-A1', 'Race Car Blending Track /s/-/a/-/t/', 'UKG', 1, 15,
+'1. Lay out the 3-letter track (/s/, /a/, /t/) on the floor or table.
+2. Demonstrate driving the toy race car slowly across each letter while pronouncing: /s/ ... /æ/ ... /t/.
+3. Drive the car faster: /s/-/a/-/t/ -> "SAT!"
+4. Let each child drive the car while articulating the sounds.
+5. Record 1-3 min video of student demonstrations and log 3-level assessment.',
+ARRAY['Toy race cars', 'CVC letter road tracks', 'Chalk or flashcards'],
+'https://cdn.sikkim.gov.in/kuzu/audio/cvc_sat_blending.mp3',
+'https://cdn.sikkim.gov.in/kuzu/video/model_demo_ukg_racecar.mp4',
+'[
+  {"timestamp": 18, "type": "HOTSPOT", "title": "Sound /s/", "audio_url": "https://cdn.sikkim.gov.in/kuzu/audio/s.mp3"},
+  {"timestamp": 24, "type": "HOTSPOT", "title": "Sound /a/", "audio_url": "https://cdn.sikkim.gov.in/kuzu/audio/a.mp3"},
+  {"timestamp": 31, "type": "HOTSPOT", "title": "Sound /t/", "audio_url": "https://cdn.sikkim.gov.in/kuzu/audio/t.mp3"},
+  {"timestamp": 55, "type": "SLOW_MO", "title": "Smooth Blending Technique", "mouth_guidance": "Continuous vocal transition without pause or schwa"},
+  {"timestamp": 90, "type": "CHAPTER", "title": "How to Assess Beginner vs Developing vs Proficient"}
+]'::jsonb)
+ON CONFLICT (id) DO NOTHING;
+
+-- 9. SEED DIRECT TASK ASSIGNMENT (SUPER ADMIN TO TEACHERS)
+INSERT INTO direct_task_assignments (id, task_id, assigned_by_super_admin, target_grade, target_district_id, target_block_id, target_school_id, due_date, assignment_notes) VALUES
+('b0000000-0000-0000-0000-000000000001', 1, '11111111-1111-1111-1111-111111111111', 'LKG', NULL, NULL, NULL, '2026-07-15', 'Statewide July Week 1 Foundation Activity for all registered LKG teachers'),
+('b0000000-0000-0000-0000-000000000002', 2, '11111111-1111-1111-1111-111111111111', 'UKG', NULL, NULL, NULL, '2026-07-15', 'Statewide July Week 1 Race Car Blending for all registered UKG teachers')
+ON CONFLICT (id) DO NOTHING;
+
+-- 10. SEED TEACHER TASK PROGRESS
+INSERT INTO teacher_task_progress (id, assignment_id, task_id, teacher_id, status) VALUES
+('c0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 1, '44444444-4444-4444-4444-444444444444', 'ASSIGNED'),
+('c0000000-0000-0000-0000-000000000002', 'b0000000-0000-0000-0000-000000000002', 2, '55555555-5555-5555-5555-555555555555', 'ASSIGNED')
+ON CONFLICT (id) DO NOTHING;

@@ -1,0 +1,8 @@
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.GeneratedMSBuildEditorConfig.editorconfig
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.AssemblyInfoInputs.cache
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.AssemblyInfo.cs
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.csproj.CoreCompileInputs.cache
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.sourcelink.json
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.dll
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\refint\SDK.ERP.Domain.dll
+D:\Bhawani Works\Project All\Mobile APP Development\obj\Debug\net8.0\SDK.ERP.Domain.pdb

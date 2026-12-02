@@ -1,0 +1,26 @@
+{
+  "name": "Kuzu Phonics - DIET Gangtok (Government of Sikkim)",
+  "short_name": "KuzuPhonics",
+  "description": "Statewide Foundational Literacy & Phonics Governance App for Class LKG and UKG Teachers in Sikkim (Android & iOS)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B1120",
+  "theme_color": "#0B1120",
+  "orientation": "portrait-primary",
+  "categories": ["education", "government"],
+  "icons": [
+    {
+      "src": "./assets/kuzu_mascot.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/kuzu_mascot.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,242 @@
+const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
+
+// Helper to enrich visit records with district, block, and school names
+function enrichVisit(v) {
+  const school = (memoryStore.schools || []).find(s => Number(s.id) === Number(v.school_id));
+  const blockId = v.block_id || school?.block_id;
+  const districtId = v.district_id || school?.district_id;
+  const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(blockId));
+  const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(districtId));
+
+  return {
+    ...v,
+    school_id: v.school_id || school?.id,
+    school_name: v.school_name || school?.name || 'Primary School',
+    school_udise: v.school_udise || school?.udise_code || '',
+    block_id: blockId,
+    block_name: v.block_name || block?.name || (blockId ? `Block #${blockId}` : 'Block'),
+    district_id: districtId,
+    district_name: v.district_name || district?.name || (districtId ? `District #${districtId}` : 'District'),
+    block_admin_name: v.block_admin_name || 'Block Resource Coordinator',
+    photos: Array.isArray(v.photos) ? v.photos : []
+  };
+}
+
+// GET /api/v1/visits
+// Returns school visits scoped by user role (Super Admin = statewide, District Admin = district, Block Admin = block, School User = school)
+async function getVisits(req, res) {
+  const user = req.user;
+  let rawVisits = Array.isArray(memoryStore.school_visits) ? memoryStore.school_visits : [];
+
+  // Scoping
+  let visits = rawVisits;
+  if (user.role === 'BLOCK_ADMIN') {
+    visits = visits.filter(v => Number(v.block_id) === Number(user.block_id));
+  } else if (user.role === 'DISTRICT_ADMIN') {
+    visits = visits.filter(v => Number(v.district_id) === Number(user.district_id));
+  } else if (user.role === 'SCHOOL_USER' || user.role === 'SCHOOL_ADMIN') {
+    visits = visits.filter(v => Number(v.school_id) === Number(user.school_id));
+  } else if (user.role === 'SUPER_ADMIN') {
+    if (req.query.district_id && req.query.district_id !== 'all') {
+      visits = visits.filter(v => Number(v.district_id) === Number(req.query.district_id));
+    }
+    if (req.query.block_id && req.query.block_id !== 'all') {
+      visits = visits.filter(v => Number(v.block_id) === Number(req.query.block_id));
+    }
+  }
+
+  // Enrich with names
+  const enrichedVisits = visits.map(enrichVisit);
+
+  // Sort descending by date
+  enrichedVisits.sort((a, b) => new Date(b.visit_date || b.created_at) - new Date(a.visit_date || a.created_at));
+
+  // Determine scoped schools count for stats
+  let scopedSchools = memoryStore.schools || [];
+  if (user.role === 'BLOCK_ADMIN') {
+    scopedSchools = scopedSchools.filter(s => Number(s.block_id) === Number(user.block_id));
+  } else if (user.role === 'DISTRICT_ADMIN') {
+    scopedSchools = scopedSchools.filter(s => Number(s.district_id) === Number(user.district_id));
+  }
+
+  const visitedSchoolIds = new Set(enrichedVisits.map(v => Number(v.school_id)));
+  const visitedCount = scopedSchools.filter(s => visitedSchoolIds.has(Number(s.id))).length;
+  const pendingCount = Math.max(0, scopedSchools.length - visitedCount);
+
+  return res.status(200).json({
+    success: true,
+    userRole: user.role,
+    count: enrichedVisits.length,
+    visits: enrichedVisits,
+    districts: (memoryStore.districts || []).map(d => ({ id: d.id, name: d.name, code: d.code })),
+    blocks: (memoryStore.blocks || []).map(b => ({ id: b.id, name: b.name, district_id: b.district_id, code: b.code })),
+    stats: {
+      totalVisits: enrichedVisits.length,
+      scopedSchoolsCount: scopedSchools.length,
+      visitedSchoolsCount: visitedCount,
+      pendingSchoolsCount: pendingCount,
+      coveragePercent: scopedSchools.length ? Math.round((visitedCount / scopedSchools.length) * 100) : 100
+    }
+  });
+}
+
+// GET /api/v1/visits/school-status
+// Returns all schools in jurisdiction with clear Visited vs Not Visited indicators & latest visit details
+async function getSchoolVisitStatus(req, res) {
+  const user = req.user;
+  let scopedSchools = memoryStore.schools || [];
+  let visits = (memoryStore.school_visits || []).map(enrichVisit);
+
+  if (user.role === 'BLOCK_ADMIN') {
+    scopedSchools = scopedSchools.filter(s => Number(s.block_id) === Number(user.block_id));
+    visits = visits.filter(v => Number(v.block_id) === Number(user.block_id));
+  } else if (user.role === 'DISTRICT_ADMIN') {
+    scopedSchools = scopedSchools.filter(s => Number(s.district_id) === Number(user.district_id));
+    visits = visits.filter(v => Number(v.district_id) === Number(user.district_id));
+  }
+
+  const schoolStatusList = scopedSchools.map(school => {
+    const schoolVisits = visits.filter(v => Number(v.school_id) === Number(school.id));
+    const sortedVisits = [...schoolVisits].sort((a, b) => new Date(b.visit_date || b.created_at) - new Date(a.visit_date || a.created_at));
+    const latest = sortedVisits[0] || null;
+    const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(school.block_id));
+    const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(school.district_id));
+
+    return {
+      schoolId: school.id,
+      schoolName: school.name,
+      udiseCode: school.udise_code,
+      blockId: school.block_id,
+      blockName: block ? block.name : `Block #${school.block_id}`,
+      districtId: school.district_id,
+      districtName: district ? district.name : `District #${school.district_id}`,
+      isVisited: Boolean(latest),
+      visitCount: schoolVisits.length,
+      latestVisit: latest ? {
+        id: latest.id,
+        visitDate: latest.visit_date,
+        visitorName: latest.block_admin_name,
+        monthlyActivityStatus: latest.monthly_activity_status,
+        findingsExperience: latest.findings_experience,
+        photos: latest.photos || []
+      } : null
+    };
+  });
+
+  return res.status(200).json({
+    success: true,
+    totalSchools: schoolStatusList.length,
+    visitedSchools: schoolStatusList.filter(s => s.isVisited).length,
+    pendingSchools: schoolStatusList.filter(s => !s.isVisited).length,
+    schools: schoolStatusList
+  });
+}
+
+// POST /api/v1/visits
+// Block Admin logs periodical school visit with monthly activity status, findings/experience, and max 2 photos
+async function createVisit(req, res) {
+  const user = req.user;
+  const {
+    school_id,
+    visit_date,
+    monthly_activity_status,
+    findings_experience,
+    photos
+  } = req.body;
+
+  if (!school_id || !findings_experience) {
+    return res.status(400).json({
+      success: false,
+      message: 'school_id and findings_experience are mandatory.'
+    });
+  }
+
+  const school = (memoryStore.schools || []).find(s => Number(s.id) === Number(school_id));
+  if (!school) {
+    return res.status(404).json({ success: false, message: `School with id ${school_id} not found.` });
+  }
+
+  if (user.role === 'BLOCK_ADMIN' && user.block_id && Number(school.block_id) !== Number(user.block_id)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. You can only log visits for schools within your assigned Block.'
+    });
+  }
+
+  // Ensure photos is an array of max 2 photos
+  let cleanPhotos = [];
+  if (Array.isArray(photos)) {
+    cleanPhotos = photos.slice(0, 2);
+  } else if (typeof photos === 'string' && photos.trim()) {
+    cleanPhotos = [photos.trim()];
+  }
+
+  const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(school.block_id));
+  const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(school.district_id));
+
+  const newVisit = {
+    id: `v-${Date.now().toString().slice(-8)}`,
+    block_admin_id: user.id,
+    block_admin_name: user.full_name || 'Block Resource Coordinator',
+    block_admin_role: user.role || 'BLOCK_ADMIN',
+    school_id: school.id,
+    school_name: school.name,
+    school_udise: school.udise_code,
+    block_id: school.block_id,
+    block_name: block ? block.name : '',
+    district_id: school.district_id,
+    district_name: district ? district.name : '',
+    visit_date: visit_date || new Date().toISOString().split('T')[0],
+    monthly_activity_status: (monthly_activity_status || 'COMPLETED').toUpperCase(),
+    findings_experience: String(findings_experience).trim(),
+    photos: cleanPhotos,
+    created_at: new Date().toISOString()
+  };
+
+  if (!Array.isArray(memoryStore.school_visits)) {
+    memoryStore.school_visits = [];
+  }
+  memoryStore.school_visits.unshift(newVisit);
+
+  // Real-time notification to Super Admin and District Admin
+  if (!memoryStore.notifications) memoryStore.notifications = [];
+  memoryStore.notifications.unshift({
+    id: `notif-visit-${Date.now()}`,
+    user_id: null,
+    target_role: 'SUPER_ADMIN',
+    target_district_id: school.district_id,
+    category: 'SCHOOL_INSPECTION',
+    badge_label: `FIELD VISIT • ${school.name}`,
+    icon: '🏫',
+    title: `Block Officer Visited: ${school.name}`,
+    message: `${user.full_name} completed an academic inspection at ${school.name} (${school.udise_code}) on ${newVisit.visit_date}. Status: ${newVisit.monthly_activity_status}. Findings: "${newVisit.findings_experience.slice(0, 110)}..."`,
+    sender_name: user.full_name || 'Block Coordinator',
+    sender_role: `${user.role} • Field Inspection`,
+    action_type: 'DISMISS',
+    action_label: 'Acknowledge Visit',
+    action_payload: { visit_id: newVisit.id },
+    priority: 'HIGH',
+    is_read: false,
+    read_by_users: [],
+    created_at: new Date().toISOString()
+  });
+
+  saveStore();
+  logAuditEvent(user.id, 'SCHOOL_VISIT_LOGGED', 'school_visits', newVisit.id, {
+    school_udise: school.udise_code,
+    monthly_activity_status: newVisit.monthly_activity_status,
+    photos_count: cleanPhotos.length
+  });
+
+  return res.status(201).json({
+    success: true,
+    message: `Periodical inspection visit to ${school.name} logged successfully! Record and findings shared with Super Admin & District Directorate.`,
+    visit: newVisit
+  });
+}
+
+module.exports = {
+  getVisits,
+  getSchoolVisitStatus,
+  createVisit
+};
