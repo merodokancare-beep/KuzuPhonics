@@ -482,31 +482,17 @@
                 </p>
               </div>
               <div>
-                <button class="portal-login-btn" onclick="App.performLogin('teacher.lkg@sikkim.gov.in')">
+                <button class="portal-login-btn" onclick="App.showLoginModal()">
                   <div>
-                    <strong style="color:#FFF; display:block;">Ms. Anjali Rai (Class LKG)</strong>
-                    <span style="font-size:10px; color:#93C5FD;">GPS Deorali • Gangtok Block</span>
+                    <strong style="color:#FFF; display:block;">🔑 Teacher Portal Sign In</strong>
+                    <span style="font-size:10px; color:#93C5FD;">Sign in with official email or mobile & password</span>
                   </div>
-                  <span style="color:#60A5FA; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('teacher.ukg@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FFF; display:block;">Mr. Pemba Sherpa (Class UKG)</strong>
-                    <span style="font-size:10px; color:#93C5FD;">GPS Deorali • Gangtok Block</span>
-                  </div>
-                  <span style="color:#60A5FA; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('passang.tadong@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FDE047; display:block;">Ms. Passang Lhamu (Self-Registered)</strong>
-                    <span style="font-size:10px; color:#FCD34D;">⏳ Pending Super Admin Approval • GPS Tadong</span>
-                  </div>
-                  <span style="color:#FBBF24; font-weight:800;">Check →</span>
+                  <span style="color:#60A5FA; font-weight:800;">Sign In →</span>
                 </button>
                 <button class="portal-login-btn" style="background:rgba(245,158,11,0.18); border-color:#F59E0B;" onclick="App.openQrOnboardingModal('SELF')">
                   <div>
                     <strong style="color:#FDE047; display:block;">➕ New Teacher Self-Registration</strong>
-                    <span style="font-size:10px; color:#FEF3C7;">Furnish District, Block & School (Needs Super Admin Approval)</span>
+                    <span style="font-size:10px; color:#FEF3C7;">Furnish District, Block & School (Requires Super Admin Approval)</span>
                   </div>
                   <span style="color:#FBBF24; font-weight:800;">Register →</span>
                 </button>
@@ -522,30 +508,16 @@
                 </div>
                 <h4 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">2. Block Admin (BRCC)</h4>
                 <p style="font-size:11.5px; color:#CBD5E1; margin:4px 0 10px; line-height:1.4;">
-                  Verify classroom videos within your Block, review student HPC rubrics, send mentoring feedback & export Block CSV.
+                  Verify classroom videos within your Block, review student HPC rubrics, log school visits & export Block CSV.
                 </p>
               </div>
               <div>
-                <button class="portal-login-btn" onclick="App.performLogin('block.gangtok@sikkim.gov.in')">
+                <button class="portal-login-btn" onclick="App.showLoginModal()">
                   <div>
-                    <strong style="color:#FFF; display:block;">Smt. D. Lepcha (BRCC)</strong>
-                    <span style="font-size:10px; color:#6EE7B7;">Gangtok Block • Gangtok District</span>
+                    <strong style="color:#FFF; display:block;">🔑 Block Admin Sign In</strong>
+                    <span style="font-size:10px; color:#6EE7B7;">Restricted to assigned Educational Block</span>
                   </div>
-                  <span style="color:#34D399; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('block.namchi@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FFF; display:block;">Shri B. Sharma (BRCC)</strong>
-                    <span style="font-size:10px; color:#6EE7B7;">Namchi Block • Namchi District</span>
-                  </div>
-                  <span style="color:#34D399; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('block.mangan@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FFF; display:block;">Smt. P. Bhutia (BRCC)</strong>
-                    <span style="font-size:10px; color:#6EE7B7;">Mangan Block • Mangan District</span>
-                  </div>
-                  <span style="color:#34D399; font-weight:800;">Enter →</span>
+                  <span style="color:#34D399; font-weight:800;">Sign In →</span>
                 </button>
               </div>
             </div>
@@ -563,26 +535,12 @@
                 </p>
               </div>
               <div>
-                <button class="portal-login-btn" onclick="App.performLogin('district.gangtok@sikkim.gov.in')">
+                <button class="portal-login-btn" onclick="App.showLoginModal()">
                   <div>
-                    <strong style="color:#FFF; display:block;">Shri T. Bhutia (Joint Director)</strong>
-                    <span style="font-size:10px; color:#FCD34D;">District 1: Gangtok District</span>
+                    <strong style="color:#FFF; display:block;">🔑 District Admin Sign In</strong>
+                    <span style="font-size:10px; color:#FCD34D;">Restricted to assigned Sikkim District</span>
                   </div>
-                  <span style="color:#FBBF24; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('district.namchi@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FFF; display:block;">Smt. R. Pradhan (Joint Director)</strong>
-                    <span style="font-size:10px; color:#FCD34D;">District 2: Namchi District</span>
-                  </div>
-                  <span style="color:#FBBF24; font-weight:800;">Enter →</span>
-                </button>
-                <button class="portal-login-btn" onclick="App.performLogin('district.mangan@sikkim.gov.in')">
-                  <div>
-                    <strong style="color:#FFF; display:block;">Shri K. Subba (Joint Director)</strong>
-                    <span style="font-size:10px; color:#FCD34D;">District 3: Mangan District</span>
-                  </div>
-                  <span style="color:#FBBF24; font-weight:800;">Enter →</span>
+                  <span style="color:#FBBF24; font-weight:800;">Sign In →</span>
                 </button>
               </div>
             </div>
@@ -600,28 +558,28 @@
                 </p>
               </div>
               <div>
-                <button class="portal-login-btn" style="background:linear-gradient(135deg, rgba(79,70,229,0.45), rgba(124,58,237,0.45)); border-color:#818CF8; padding:12px;" onclick="App.performLogin('diet.superadmin@sikkim.gov.in')">
+                <button class="portal-login-btn" style="background:linear-gradient(135deg, rgba(79,70,229,0.45), rgba(124,58,237,0.45)); border-color:#818CF8; padding:12px;" onclick="App.showLoginModal()">
                   <div>
-                    <strong style="color:#FFF; display:block; font-size:13px;">Dr. P. Sharma (State Apex)</strong>
-                    <span style="font-size:10.5px; color:#E0E7FF;">DIET Gangtok • Controls All 6 Districts</span>
+                    <strong style="color:#FFF; display:block; font-size:13px;">🔑 DIET State Apex Sign In</strong>
+                    <span style="font-size:10.5px; color:#E0E7FF;">Authorized DIET Gangtok credentials required</span>
                   </div>
-                  <span style="color:#C7D2FE; font-weight:800;">Launch →</span>
+                  <span style="color:#C7D2FE; font-weight:800;">Sign In →</span>
                 </button>
               </div>
             </div>
 
           </div>
 
-          <!-- Custom Email / Phone Sign-In Box on Landing Page -->
+          <!-- Official Email / Phone Sign-In Box on Landing Page -->
           <div style="margin-top:16px; background:rgba(15,23,42,0.85); border:1px solid var(--border-subtle); border-radius:16px; padding:14px 16px;">
-            <strong style="font-size:12px; color:#93C5FD; display:block; margin-bottom:8px;">🔑 Sign In with Official Email / Mobile Number & Password:</strong>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input id="landingEmailInput" class="form-textarea" style="flex:2; min-width:180px; height:38px;" placeholder="Email or 10-digit Phone (e.g. teacher.lkg@sikkim.gov.in)" value="teacher.lkg@sikkim.gov.in">
-              <input id="landingPasswordInput" type="password" class="form-textarea" style="flex:1; min-width:110px; height:38px;" placeholder="Password" value="Kuzu@123">
-              <button onclick="App.performLogin(document.getElementById('landingEmailInput').value, document.getElementById('landingPasswordInput').value)" class="btn-primary" style="width:auto; padding:0 20px; height:38px; font-size:13px;">
-                🚀 Login to My Role
+            <strong style="font-size:12px; color:#93C5FD; display:block; margin-bottom:8px;">🔑 Official Role-Based Sign In (Email / Mobile Number & Password):</strong>
+            <form onsubmit="event.preventDefault(); App.performLogin(document.getElementById('landingEmailInput').value, document.getElementById('landingPasswordInput').value);" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input id="landingEmailInput" type="text" autocomplete="username" class="form-textarea" style="flex:2; min-width:180px; height:38px;" placeholder="Official Email or 10-digit Phone" required>
+              <input id="landingPasswordInput" type="password" autocomplete="current-password" class="form-textarea" style="flex:1; min-width:130px; height:38px;" placeholder="Password" required>
+              <button type="submit" class="btn-primary" style="width:auto; padding:0 20px; height:38px; font-size:13px;">
+                🚀 Sign In
               </button>
-            </div>
+            </form>
           </div>
 
         </div>
@@ -3051,23 +3009,28 @@
             </div>
           </div>
 
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:10px;">
             <div>
               <label class="form-label">Qualification & Designation</label>
-              <input id="regTeacherQualification" type="text" class="form-input" value="B.A., D.El.Ed (ECCE Trained)">
+              <input id="regTeacherQualification" type="text" class="form-input" placeholder="e.g. B.A., D.El.Ed (ECCE Trained)">
             </div>
             <div>
               <label class="form-label">Training Center / Venue</label>
-              <input id="regTrainingCenter" type="text" class="form-input" value="DIET Gangtok Training Hall">
+              <input id="regTrainingCenter" type="text" class="form-input" placeholder="e.g. DIET Gangtok Training Hall">
             </div>
+          </div>
+
+          <div style="margin-bottom:4px;">
+            <label class="form-label">Account Password * <span style="font-weight:400; color:#94A3B8;">(Min 8 chars, upper, lower, digit & special char)</span></label>
+            <input id="regTeacherPassword" type="password" autocomplete="new-password" class="form-input" placeholder="Create a strong password">
           </div>
         </div>
 
         <!-- SECTION 3: DIET TRAINING QR TOKEN -->
         <div style="background:#020617; border:1px dashed #3B82F6; border-radius:10px; padding:12px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div style="flex:1; min-width:250px;">
-            <strong style="font-size:11.5px; color:#93C5FD; display:block; margin-bottom:4px;">📷 DIET Training QR Token:</strong>
-            <input id="qrTokenInput" type="text" class="form-input" value="DIET_GTK_QR_TOKEN_VERIFIED_2026">
+            <strong style="font-size:11.5px; color:#93C5FD; display:block; margin-bottom:4px;">📷 DIET Training QR Token (Optional):</strong>
+            <input id="qrTokenInput" type="text" class="form-input" placeholder="Enter session code issued at DIET training">
           </div>
           <button onclick="App.simulateQrScan()" style="background:#2563EB; color:#FFF; border:none; padding:9px 16px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;">
             ⚡ Scan Training QR
@@ -3084,12 +3047,12 @@
     <!-- MODAL 6: OFFICIAL LOGIN & USER SELECTION GATEWAY          -->
     <!-- ========================================================= -->
     <div id="loginModal" class="modal-overlay">
-      <div class="modal-content" style="max-width:520px;">
+      <div class="modal-content" style="max-width:460px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <img src="assets/kuzu_mascot.jpg" alt="Mascot" style="width:36px; height:36px; border-radius:10px; border:1px solid var(--primary);">
             <div>
-              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC;">Select User & Role Login</h3>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC;">Official Portal Sign In</h3>
               <p style="font-size:11px; color:var(--text-muted);">DIET Gangtok • 5-Tier RBAC Governance (Super Admin, District, Block, School, Teacher)</p>
             </div>
           </div>
@@ -3097,114 +3060,30 @@
         </div>
 
         <p style="font-size:12px; color:#94A3B8; margin-bottom:16px;">
-          Each user has their own role-based login and enters <strong>their own specific jurisdiction dashboard</strong> with dedicated module carts. Click any profile below to log in:
+          Sign in with your registered Government email or 10-digit mobile number and password. You will be routed automatically to your authorized jurisdiction dashboard.
         </p>
 
-        <!-- Role Option 1: Teacher (Prominent Role) -->
-        <div style="margin-bottom:12px;">
-          <span style="font-size:11px; font-weight:800; color:#60A5FA; text-transform:uppercase; letter-spacing:0.5px;">👩‍🏫 Primary Teachers (Instruction, Student Rubric & Task Resubmission)</span>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-            <button onclick="App.performLogin('teacher.lkg@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(59,130,246,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Ms. Anjali Rai (LKG)</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">GPS Deorali • Gangtok Block</span>
-              </div>
-            </button>
-            <button onclick="App.performLogin('teacher.ukg@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(59,130,246,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Mr. Pemba Sherpa (UKG)</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">GPS Deorali • Gangtok Block</span>
-              </div>
-            </button>
+        <form onsubmit="event.preventDefault(); App.performLogin(document.getElementById('inputCustomEmail').value, document.getElementById('inputCustomPassword').value);">
+          <div style="margin-bottom:12px;">
+            <label class="form-label" for="inputCustomEmail">Official Email or Mobile Number</label>
+            <input id="inputCustomEmail" type="text" autocomplete="username" class="form-input" placeholder="Enter email or 10-digit mobile number" required>
           </div>
-          <div style="margin-top:6px;">
-            <button onclick="App.performLogin('teacher.namchi.lkg@sikkim.gov.in')" class="role-chip" style="width:100%; justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(59,130,246,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Smt. Karma Bhutia (LKG)</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">GPS Namchi Central • Namchi Block, Namchi District</span>
-              </div>
-            </button>
+          <div style="margin-bottom:16px;">
+            <label class="form-label" for="inputCustomPassword">Password</label>
+            <input id="inputCustomPassword" type="password" autocomplete="current-password" class="form-input" placeholder="Enter password" required>
           </div>
-        </div>
-
-        <!-- Role Option 2: School Heads / School Users -->
-        <div style="margin-bottom:12px;">
-          <span style="font-size:11px; font-weight:800; color:#38BDF8; text-transform:uppercase; letter-spacing:0.5px;">🏫 School Heads / School Users (Training Deputation & School Progress)</span>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-            <button onclick="App.performLogin('school.deorali@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(56,189,248,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Shri B. K. Gurung</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">GPS Deorali Headmaster</span>
-              </div>
-            </button>
-            <button onclick="App.performLogin('school.namchi@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(56,189,248,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Shri P. T. Bhutia</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">GPS Namchi Central Headmaster</span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Role Option 3: Block Admins -->
-        <div style="margin-bottom:12px;">
-          <span style="font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; letter-spacing:0.5px;">🏫 Block Admins (Periodical School Visits & Video Verification)</span>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-            <button onclick="App.performLogin('block.gangtok@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(16,185,129,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Smt. D. Lepcha</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">Gangtok Block Admin</span>
-              </div>
-            </button>
-            <button onclick="App.performLogin('block.namchi@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(16,185,129,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Shri B. Sharma</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">Namchi Block Admin</span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Role Option 4: District Admins -->
-        <div style="margin-bottom:12px;">
-          <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏢 District Admins (District Oversight & Visits Tracker)</span>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px;">
-            <button onclick="App.performLogin('district.gangtok@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(245,158,11,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Shri T. Bhutia</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">Gangtok District (Dist 1)</span>
-              </div>
-            </button>
-            <button onclick="App.performLogin('district.namchi@sikkim.gov.in')" class="role-chip" style="justify-content:flex-start; padding:10px; border-radius:var(--radius-sm); border:1px solid rgba(245,158,11,0.3);">
-              <div style="text-align:left;">
-                <strong style="color:#FFF; display:block; font-size:12px;">Smt. R. Pradhan</strong>
-                <span style="font-size:10.5px; color:#94A3B8;">Namchi District (Dist 2)</span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <!-- Role Option 5: Super Admin -->
-        <div style="margin-bottom:16px;">
-          <span style="font-size:11px; font-weight:800; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.5px;">👑 Super Admin (Statewide Apex Authority)</span>
-          <button onclick="App.performLogin('diet.superadmin@sikkim.gov.in')" class="role-chip" style="width:100%; justify-content:flex-start; padding:12px; margin-top:6px; border-radius:var(--radius-sm); border:1px solid rgba(99,102,241,0.4); background:rgba(99,102,241,0.15);">
-            <div style="text-align:left;">
-              <strong style="color:#FFF; display:block; font-size:13px;">Dr. P. Sharma (DIET Gangtok)</strong>
-              <span style="font-size:11px; color:#C7D2FE;">Controls All 6 Districts • Dispatches Direct Task Assignments Statewide</span>
-            </div>
+          <button type="submit" class="btn-primary" style="width:100%; padding:11px; font-size:13px; margin-bottom:10px;">
+            🔐 Sign In Securely
           </button>
-        </div>
+        </form>
 
-        <!-- Standard Email/Password Form -->
-        <div style="border-top:1px solid var(--border-subtle); padding-top:12px;">
-          <span style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:8px;">Or sign in with custom email/phone & password:</span>
-          <div style="display:flex; gap:8px;">
-            <input id="inputCustomEmail" class="form-textarea" style="height:36px;" placeholder="Email or phone" value="teacher.lkg@sikkim.gov.in">
-            <input id="inputCustomPassword" type="password" class="form-textarea" style="height:36px; width:110px;" value="Kuzu@123">
-            <button onclick="App.performLogin(document.getElementById('inputCustomEmail').value, document.getElementById('inputCustomPassword').value)" class="btn-primary" style="width:auto; padding:0 16px; margin:0; font-size:12px;">
-              Login
-            </button>
-          </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--border-subtle); padding-top:12px; margin-top:4px;">
+          <button type="button" onclick="App.closeLoginModal(); App.openQrOnboardingModal('SELF');" style="background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.45); color:#FDE047; padding:7px 12px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">
+            ➕ New Teacher Registration
+          </button>
+          <button type="button" onclick="App.logout()" style="background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#FCA5A5; padding:7px 12px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">
+            🚪 Sign Out Current Session
+          </button>
         </div>
 
       </div>

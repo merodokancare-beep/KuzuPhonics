@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: kuzu-phonics
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: cd backend && npm install --omit=dev
+    startCommand: node backend/src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true

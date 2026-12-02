@@ -61,6 +61,26 @@ async function assignTaskDirect(req, res) {
     return res.status(400).json({ success: false, message: 'Valid task_id or new_task object is required.' });
   }
 
+  const actor = req.user;
+  // Enforce jurisdictional targeting limits for District and Block Admins
+  let effectiveDistrictId = target_district_id ? parseInt(target_district_id, 10) : null;
+  let effectiveBlockId = target_block_id ? parseInt(target_block_id, 10) : null;
+  let effectiveSchoolId = target_school_id ? parseInt(target_school_id, 10) : null;
+
+  if (actor.role === 'DISTRICT_ADMIN') {
+    if (effectiveDistrictId && effectiveDistrictId !== Number(actor.district_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: District Admins can only assign tasks within their assigned District.' });
+    }
+    effectiveDistrictId = Number(actor.district_id);
+  } else if (actor.role === 'BLOCK_ADMIN') {
+    if ((effectiveDistrictId && effectiveDistrictId !== Number(actor.district_id)) ||
+        (effectiveBlockId && effectiveBlockId !== Number(actor.block_id))) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Block Admins can only assign tasks within their assigned Block.' });
+    }
+    effectiveDistrictId = Number(actor.district_id);
+    effectiveBlockId = Number(actor.block_id);
+  }
+
   const effectiveGrade = target_grade || task.target_grade || 'BOTH';
   const effectiveDueDate = due_date || new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0];
 
@@ -69,12 +89,12 @@ async function assignTaskDirect(req, res) {
     task_id: task.id,
     assigned_by_super_admin: req.user.id,
     target_grade: effectiveGrade,
-    target_district_id: target_district_id ? parseInt(target_district_id, 10) : null,
-    target_block_id: target_block_id ? parseInt(target_block_id, 10) : null,
-    target_school_id: target_school_id ? parseInt(target_school_id, 10) : null,
+    target_district_id: effectiveDistrictId,
+    target_block_id: effectiveBlockId,
+    target_school_id: effectiveSchoolId,
     due_date: effectiveDueDate,
     time_frame_label: time_frame_label || task.time_frame_label || '5-Day Classroom Sprint',
-    assignment_notes: assignment_notes || `Task directly dispatched by Super Admin (${req.user.full_name})`,
+    assignment_notes: assignment_notes || `Task directly dispatched by ${req.user.role} (${req.user.full_name})`,
     created_at: new Date().toISOString()
   };
 
@@ -83,9 +103,9 @@ async function assignTaskDirect(req, res) {
   const matchingTeachers = memoryStore.users.filter(u => {
     if (u.role !== 'TEACHER') return false;
     if (effectiveGrade !== 'BOTH' && u.assigned_grade !== effectiveGrade) return false;
-    if (target_district_id && u.district_id !== parseInt(target_district_id, 10)) return false;
-    if (target_block_id && u.block_id !== parseInt(target_block_id, 10)) return false;
-    if (target_school_id && u.school_id !== parseInt(target_school_id, 10)) return false;
+    if (effectiveDistrictId && Number(u.district_id) !== effectiveDistrictId) return false;
+    if (effectiveBlockId && Number(u.block_id) !== effectiveBlockId) return false;
+    if (effectiveSchoolId && Number(u.school_id) !== effectiveSchoolId) return false;
     return true;
   });
 

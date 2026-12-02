@@ -180,13 +180,33 @@ const App = {
     document.getElementById('loginModal')?.classList.remove('active');
   },
 
-  async performLogin(email, password = 'Kuzu@123') {
-    this.showToast(`Authenticating: ${email}...`);
+  escapeHtml(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  async performLogin(email, password) {
+    const cleanEmail = String(email || '').trim();
+    if (!cleanEmail || !password) {
+      alert('Please enter your official email/mobile number and password.');
+      return;
+    }
+    this.showToast(`Authenticating: ${cleanEmail}...`);
     try {
-      const res = await ApiService.login(email, password);
-      if (res.success && res.user) {
+      const res = await ApiService.login(cleanEmail, password);
+      if (res.success && res.user && res.token) {
         this.currentUser = res.user;
         OfflineStore.setUser(res.user, res.token);
+        // Clear password fields immediately after successful sign-in
+        const lp = document.getElementById('landingPasswordInput');
+        const cp = document.getElementById('inputCustomPassword');
+        if (lp) lp.value = '';
+        if (cp) cp.value = '';
         this.closeLoginModal();
         await this.renderUserDashboard(true);
         this.showToast(`Welcome, ${res.user.full_name} (${res.user.role})`);
@@ -195,20 +215,24 @@ const App = {
       }
     } catch (err) {
       console.error('[Login Error]', err);
+      alert('Authentication failed. Please try again.');
     }
   },
 
   async quickLogin(email) {
-    return this.performLogin(email);
+    const input = document.getElementById('inputCustomEmail');
+    if (input && email) input.value = email;
+    this.showLoginModal();
   },
 
-  logout() {
+  async logout() {
+    await ApiService.logout();
     OfflineStore.clearAuth();
     this.currentUser = null;
     this.closeLoginModal();
     this.closeNotificationsModal();
     this.showLandingPage();
-    this.showToast('👋 Logged out. Returned to Kids Phonics Home.');
+    this.showToast('👋 Logged out securely. Session token revoked.');
   },
 
   // Dynamic Dashboard Dispatcher Based on Logged In Role
@@ -1083,12 +1107,19 @@ const App = {
     const schoolUdise = schoolSel?.value || '11010100101';
     const schoolName = schoolSel?.selectedOptions?.[0]?.getAttribute('data-school') || 'Government Primary School Deorali';
 
-    const isBySuperAdmin = this.registrationMode === 'SUPER_ADMIN';
+    const isBySuperAdmin = this.registrationMode === 'SUPER_ADMIN' && this.currentUser?.role === 'SUPER_ADMIN';
+    const password = document.getElementById('regTeacherPassword')?.value || '';
+
+    if (!isBySuperAdmin && !password) {
+      alert('Please create a strong password (min 8 chars with upper, lower, digit, and special character).');
+      return;
+    }
 
     const res = await ApiService.registerTeacher({
       full_name: fullName,
       phone,
       email: email || `${fullName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@sikkim.gov.in`,
+      password: password || undefined,
       employee_code: empCode || `SKM-EMP-${phone.slice(-4)}`,
       qualification: qualification || 'B.A., D.El.Ed (ECCE)',
       training_center_name: trainingCenter || 'DIET Gangtok Training Hall',
@@ -1104,36 +1135,24 @@ const App = {
     });
 
     if (res.success && res.user) {
-      // Sync newly registered teacher into User Master as well
-      const schoolIdFromMaster = schoolSel?.selectedOptions?.[0]?.getAttribute('data-id') || null;
-      await ApiService.saveMasterRecord('users', {
-        id: res.user.id,
-        full_name: res.user.full_name,
-        email: res.user.email,
-        phone: res.user.phone,
-        role: 'TEACHER',
-        assigned_grade: assignedGrade,
-        district_id: Number(districtId),
-        block_id: Number(blockId),
-        school_id: schoolIdFromMaster ? Number(schoolIdFromMaster) : 1,
-        approval_status: isBySuperAdmin ? 'APPROVED' : 'PENDING_APPROVAL'
-      }, res.user.id);
-
       this.closeQrOnboardingModal();
+      const pwdEl = document.getElementById('regTeacherPassword');
+      if (pwdEl) pwdEl.value = '';
 
       if (isBySuperAdmin && this.currentUser?.role === 'SUPER_ADMIN') {
-        // Super Admin registered the teacher at the training center -> stay on Super Admin dashboard and refresh roster
-        this.showToast(`✅ ${res.user.full_name} (${schoolName}) registered by Super Admin at Training Center! Valid Teacher (No approval needed).`);
+        const tempNote = res.temporaryPassword ? ` Temporary password: ${res.temporaryPassword}` : '';
+        this.showToast(`✅ ${res.user.full_name} (${schoolName}) registered by Super Admin!${tempNote}`);
+        if (res.temporaryPassword) {
+          alert(`Teacher registered successfully!\nEmail: ${res.user.email}\nTemporary Password: ${res.temporaryPassword}\nPlease share securely and ask the teacher to change password after sign-in.`);
+        }
         await this.loadSuperAdminDashboard();
       } else {
-        // Teacher self-registered -> log into their Teacher Dashboard showing Pending Super Admin Approval status
-        this.currentUser = res.user;
-        OfflineStore.setUser(res.user, res.token);
-        this.showToast(isBySuperAdmin
-          ? `🎉 Registered at Training Center as Valid Teacher!`
-          : `⏳ Self-Registration submitted for ${res.user.full_name} (${districtName} ➔ ${blockName} ➔ ${schoolName}). Pending Super Admin Approval!`);
-        await this.renderUserDashboard(false);
+        this.showToast(`⏳ Self-Registration submitted for ${res.user.full_name}. Pending Super Admin approval before sign-in.`);
+        alert(res.message || 'Self-registration submitted! Once Super Admin approves your account, sign in with your registered email/phone and password.');
+        this.showLoginModal();
       }
+    } else {
+      alert(res.message || 'Registration failed. Please check all required fields.');
     } else {
       alert(res.message || 'Teacher registration failed.');
     }

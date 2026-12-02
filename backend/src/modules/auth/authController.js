@@ -1,11 +1,21 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const config = require('../../config/environment');
 const { memoryStore, saveStore, logAuditEvent, indexes, rebuildIndexes } = require('../../database/db');
+const {
+  revokeToken,
+  checkAccountLockout,
+  recordFailedLogin,
+  clearFailedLogins,
+  validatePasswordStrength,
+  generateSecureTempPassword
+} = require('../../utils/security');
 
 function signUserToken(user) {
   return jwt.sign(
     {
+      jti: crypto.randomUUID(),
       id: user.id,
       email: user.email,
       phone: user.phone,
@@ -16,7 +26,7 @@ function signUserToken(user) {
       district_id: user.district_id
     },
     config.JWT_SECRET,
-    { expiresIn: config.JWT_EXPIRES_IN }
+    { algorithm: 'HS256', expiresIn: config.JWT_EXPIRES_IN }
   );
 }
 
@@ -83,30 +93,55 @@ function enrollTeacherInActiveAssignments(teacher) {
 
 // POST /api/v1/auth/login
 async function login(req, res) {
-  const { identifier, password } = req.body;
+  const { identifier, password } = req.body || {};
 
-  if (!identifier) {
-    return res.status(400).json({ success: false, message: 'Email or phone identifier required.' });
+  if (!identifier || !password || typeof identifier !== 'string' || typeof password !== 'string') {
+    return res.status(400).json({
+      success: false,
+      message: 'Email/phone identifier and password are required.'
+    });
   }
 
-  const normalizedId = String(identifier).trim().toLowerCase();
-  const rawId = String(identifier).trim();
+  const normalizedId = identifier.trim().toLowerCase();
+  const rawId = identifier.trim();
+
+  // Check brute-force lockout for this identifier
+  const lockout = checkAccountLockout(normalizedId);
+  if (lockout.locked) {
+    const minutesLeft = Math.ceil(lockout.remainingMs / 60000);
+    return res.status(423).json({
+      success: false,
+      message: `Account temporarily locked due to repeated failed login attempts. Try again in ${minutesLeft} minute(s).`
+    });
+  }
+
   const user = indexes.usersByEmail.get(normalizedId) || indexes.usersByPhone.get(rawId) || memoryStore.users.find(
     u => (u.email && u.email.toLowerCase() === normalizedId) || u.phone === rawId
   );
 
-  if (!user) {
-    return res.status(401).json({ success: false, message: 'Invalid credentials. User not registered in state directory.' });
+  // Always execute bcrypt compare to prevent timing-based user enumeration
+  const dummyHash = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+  const validHash = await bcrypt.compare(password, (user && user.password_hash) || dummyHash).catch(() => false);
+
+  if (!user || !validHash) {
+    recordFailedLogin(normalizedId);
+    logAuditEvent(user ? user.id : null, 'LOGIN_FAILED', 'users', user ? user.id : normalizedId, {
+      ip: req.ip
+    });
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid email/phone or password.'
+    });
   }
 
-  // Verify password (supports standard demo password 'Kuzu@123' or bcrypt hash)
-  if (password && password !== 'Kuzu@123') {
-    const validHash = await bcrypt.compare(password, user.password_hash || '').catch(() => false);
-    if (!validHash) {
-      return res.status(401).json({ success: false, message: 'Incorrect password.' });
-    }
+  if (user.registration_status === 'REJECTED') {
+    return res.status(403).json({
+      success: false,
+      message: 'Your registration has been rejected. Please contact DIET Gangtok.'
+    });
   }
 
+  clearFailedLogins(normalizedId);
   const token = signUserToken(user);
   logAuditEvent(user.id, 'USER_LOGIN', 'users', user.id, { role: user.role, email: user.email });
 
@@ -118,10 +153,67 @@ async function login(req, res) {
   });
 }
 
+// POST /api/v1/auth/logout
+async function logout(req, res) {
+  if (req.tokenClaims && req.tokenClaims.jti) {
+    revokeToken(req.tokenClaims.jti, req.tokenClaims.exp);
+  }
+  logAuditEvent(req.user?.id, 'USER_LOGOUT', 'users', req.user?.id || 'unknown', {});
+  return res.status(200).json({
+    success: true,
+    message: 'Logged out successfully. Session token revoked.'
+  });
+}
+
+// POST /api/v1/auth/change-password
+async function changePassword(req, res) {
+  const { current_password, new_password } = req.body || {};
+
+  if (!current_password || !new_password) {
+    return res.status(400).json({
+      success: false,
+      message: 'current_password and new_password are required.'
+    });
+  }
+
+  const strength = validatePasswordStrength(new_password);
+  if (!strength.valid) {
+    return res.status(400).json({ success: false, message: strength.message });
+  }
+
+  const user = memoryStore.users.find(u => u.id === req.user.id);
+  if (!user) {
+    return res.status(404).json({ success: false, message: 'User not found.' });
+  }
+
+  const validCurrent = await bcrypt.compare(current_password, user.password_hash || '').catch(() => false);
+  if (!validCurrent) {
+    return res.status(401).json({ success: false, message: 'Current password is incorrect.' });
+  }
+
+  user.password_hash = await bcrypt.hash(new_password, 10);
+  user.password_changed_at = new Date().toISOString();
+
+  // Revoke current token and issue a fresh token
+  if (req.tokenClaims && req.tokenClaims.jti) {
+    revokeToken(req.tokenClaims.jti, req.tokenClaims.exp);
+  }
+
+  saveStore();
+  logAuditEvent(user.id, 'PASSWORD_CHANGED', 'users', user.id, {});
+
+  const newToken = signUserToken(user);
+  return res.status(200).json({
+    success: true,
+    message: 'Password updated successfully. All previous sessions have been invalidated.',
+    token: newToken
+  });
+}
+
 // POST /api/v1/auth/register-teacher
 // Supports TWO pathways:
-// 1. Registered directly by Super Admin at Training Center (registered_by_super_admin === true) -> Instant Valid Teacher (Approval NOT required)
-// 2. Self-Registration by Teacher with full District, Block, School (UDISE) & Employee details -> PENDING_APPROVAL (Requires Super Admin approval)
+// 1. Registered directly by an authenticated SUPER_ADMIN -> Instant Valid Teacher
+// 2. Public Self-Registration by Teacher -> Strictly PENDING_APPROVAL (no bypass, no session token until approved)
 async function registerTeacher(req, res) {
   const {
     full_name,
@@ -138,7 +230,7 @@ async function registerTeacher(req, res) {
     training_center_name,
     qr_token,
     registered_by_super_admin
-  } = req.body;
+  } = req.body || {};
 
   if (!full_name || !phone || !school_udise || !assigned_grade) {
     return res.status(400).json({
@@ -147,15 +239,42 @@ async function registerTeacher(req, res) {
     });
   }
 
+  // SECURITY: Never trust registered_by_super_admin from an unauthenticated or non-SUPER_ADMIN caller
+  const isBySuperAdmin = Boolean(registered_by_super_admin) && req.user?.role === 'SUPER_ADMIN';
+  if (Boolean(registered_by_super_admin) && req.user?.role !== 'SUPER_ADMIN') {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. Only an authenticated Super Admin can register pre-approved teachers directly.'
+    });
+  }
+
+  // Password policy: self-registrations must supply a strong password; Super Admin creation generates a secure temp password if omitted
+  let plainPassword = password;
+  let generatedTempPassword = null;
+  if (isBySuperAdmin && !plainPassword) {
+    plainPassword = generateSecureTempPassword();
+    generatedTempPassword = plainPassword;
+  } else {
+    const strength = validatePasswordStrength(plainPassword);
+    if (!strength.valid) {
+      return res.status(400).json({ success: false, message: strength.message });
+    }
+  }
+
   let school = memoryStore.schools.find(s => s.udise_code === String(school_udise).trim());
   if (!school) {
-    // If custom school UDISE/name provided under a chosen District & Block, create it dynamically
+    if (!isBySuperAdmin) {
+      return res.status(400).json({
+        success: false,
+        message: 'School UDISE code not found in official state directory. Please select an existing registered school.'
+      });
+    }
     const distIdNum = district_id ? parseInt(district_id, 10) : 1;
     const blkIdNum = block_id ? parseInt(block_id, 10) : 1;
     const nextSchoolId = Math.max(0, ...memoryStore.schools.map(s => s.id)) + 1;
     school = {
       id: nextSchoolId,
-      name: school_name ? String(school_name).trim() : `Government Primary School (${school_udise})`,
+      name: school_name ? String(school_name).trim() : `Government Primary School (${String(school_udise).trim()})`,
       udise_code: String(school_udise).trim(),
       block_id: blkIdNum,
       district_id: distIdNum
@@ -170,8 +289,10 @@ async function registerTeacher(req, res) {
     );
   }
 
+  const cleanPhone = String(phone).trim();
+  const cleanEmail = email ? String(email).trim().toLowerCase() : `teacher.${cleanPhone}@sikkim.gov.in`;
   const existing = memoryStore.users.find(
-    u => u.phone === String(phone).trim() || (email && u.email && u.email.toLowerCase() === String(email).trim().toLowerCase())
+    u => u.phone === cleanPhone || (u.email && u.email.toLowerCase() === cleanEmail)
   );
   if (existing) {
     return res.status(409).json({
@@ -180,21 +301,20 @@ async function registerTeacher(req, res) {
     });
   }
 
-  const isBySuperAdmin = Boolean(registered_by_super_admin);
-  const passwordHash = await bcrypt.hash(password || 'Kuzu@123', 10);
+  const passwordHash = await bcrypt.hash(plainPassword, 10);
 
   const newTeacher = {
     id: `99999999-0000-4000-8000-${Date.now().toString().slice(-12)}`,
-    email: email ? String(email).trim().toLowerCase() : `teacher.${phone}@sikkim.gov.in`,
-    phone: String(phone).trim(),
+    email: cleanEmail,
+    phone: cleanPhone,
     password_hash: passwordHash,
     full_name: String(full_name).trim(),
     role: 'TEACHER',
-    assigned_grade: assigned_grade.toUpperCase() === 'UKG' ? 'UKG' : 'LKG',
+    assigned_grade: String(assigned_grade).toUpperCase() === 'UKG' ? 'UKG' : 'LKG',
     school_id: school.id,
-    block_id: block_id ? parseInt(block_id, 10) : school.block_id,
-    district_id: district_id ? parseInt(district_id, 10) : school.district_id,
-    employee_code: employee_code ? String(employee_code).trim() : `SKM-EMP-${String(phone).slice(-4)}`,
+    block_id: school.block_id,
+    district_id: school.district_id,
+    employee_code: employee_code ? String(employee_code).trim() : `SKM-EMP-${cleanPhone.slice(-4)}`,
     qualification: qualification ? String(qualification).trim() : 'D.El.Ed • ECCE Certified',
     registration_status: isBySuperAdmin ? 'APPROVED' : 'PENDING_APPROVAL',
     is_approved: isBySuperAdmin,
@@ -215,21 +335,29 @@ async function registerTeacher(req, res) {
 
   saveStore();
 
-  logAuditEvent(newTeacher.id, isBySuperAdmin ? 'TEACHER_REGISTERED_BY_SUPER_ADMIN' : 'TEACHER_SELF_REGISTERED_PENDING', 'users', newTeacher.id, {
-    school_udise: school.udise_code,
-    assigned_grade: newTeacher.assigned_grade,
-    registration_status: newTeacher.registration_status,
-    enrolled_tasks: enrolledTasks
-  });
+  logAuditEvent(
+    isBySuperAdmin ? req.user.id : newTeacher.id,
+    isBySuperAdmin ? 'TEACHER_REGISTERED_BY_SUPER_ADMIN' : 'TEACHER_SELF_REGISTERED_PENDING',
+    'users',
+    newTeacher.id,
+    {
+      school_udise: school.udise_code,
+      assigned_grade: newTeacher.assigned_grade,
+      registration_status: newTeacher.registration_status,
+      enrolled_tasks: enrolledTasks
+    }
+  );
 
-  const token = signUserToken(newTeacher);
+  // Only issue a session token if approved; self-registrations must await Super Admin approval
+  const token = isBySuperAdmin ? signUserToken(newTeacher) : null;
 
   return res.status(201).json({
     success: true,
     message: isBySuperAdmin
-      ? `Teacher ${newTeacher.full_name} registered directly by Super Admin at Training Center! Immediately active (No approval required) & enrolled in ${enrolledTasks} tasks.`
-      : `Self-registration submitted for ${newTeacher.full_name} (${school.name}). Status: PENDING SUPER ADMIN APPROVAL. Once Super Admin approves, you will be a Valid Registered Teacher.`,
-    token,
+      ? `Teacher ${newTeacher.full_name} registered directly by Super Admin at Training Center! Immediately active & enrolled in ${enrolledTasks} tasks.`
+      : `Self-registration submitted for ${newTeacher.full_name} (${school.name}). Status: PENDING SUPER ADMIN APPROVAL. Once Super Admin approves, you can sign in with your registered credentials.`,
+    ...(token ? { token } : {}),
+    ...(generatedTempPassword ? { temporaryPassword: generatedTempPassword } : {}),
     enrolledTasksCount: enrolledTasks,
     user: formatUserProfile(newTeacher)
   });
@@ -237,7 +365,7 @@ async function registerTeacher(req, res) {
 
 // POST /api/v1/auth/verify-training-qr
 async function verifyTrainingQr(req, res) {
-  const { qr_token, school_udise, assigned_grade } = req.body;
+  const { qr_token, school_udise, assigned_grade } = req.body || {};
   const teacherId = req.user.id;
 
   if (!qr_token || !school_udise || !assigned_grade) {
@@ -272,7 +400,7 @@ async function verifyTrainingQr(req, res) {
     teacher.school_id = school.id;
     teacher.block_id = school.block_id;
     teacher.district_id = school.district_id;
-    teacher.assigned_grade = assigned_grade.toUpperCase();
+    teacher.assigned_grade = String(assigned_grade).toUpperCase() === 'UKG' ? 'UKG' : 'LKG';
     teacher.training_session_id = session.session_code;
     teacher.training_verified_at = new Date().toISOString();
     enrolledTasks = enrollTeacherInActiveAssignments(teacher);
@@ -292,7 +420,7 @@ async function verifyTrainingQr(req, res) {
       teacher_id: teacherId,
       school_name: school.name,
       udise_code: school.udise_code,
-      assigned_grade: assigned_grade.toUpperCase(),
+      assigned_grade: String(assigned_grade).toUpperCase() === 'UKG' ? 'UKG' : 'LKG',
       training_session: session.title,
       session_code: session.session_code,
       enrolled_tasks_count: enrolledTasks,
@@ -311,28 +439,36 @@ async function getProfile(req, res) {
 }
 
 // GET /api/v1/auth/training-sessions
+// Strips secret qr_token_hash for non-Super-Admin / anonymous requests
 async function getTrainingSessions(req, res) {
+  const isSuperAdmin = req.user?.role === 'SUPER_ADMIN';
+  const sessions = (memoryStore.training_sessions || []).map(s => {
+    if (isSuperAdmin) return s;
+    const { qr_token_hash, ...safeSession } = s;
+    return safeSession;
+  });
+
   return res.status(200).json({
     success: true,
-    count: memoryStore.training_sessions.length,
-    sessions: memoryStore.training_sessions
+    count: sessions.length,
+    sessions
   });
 }
 
 // POST /api/v1/auth/training-sessions (Super Admin generates new QR session)
 async function createTrainingSession(req, res) {
-  const { title, venue, session_date, session_code } = req.body;
+  const { title, venue, session_date, session_code } = req.body || {};
   if (!title) {
     return res.status(400).json({ success: false, message: 'Training session title is required.' });
   }
 
   const code = session_code || `DIET-GTK-TRG-${Date.now().toString().slice(-5)}`;
-  const qrHash = `QR_${code.replace(/[^A-Z0-9]/gi, '_')}_${new Date().getFullYear()}`;
+  const qrHash = `QR_${code.replace(/[^A-Z0-9]/gi, '_')}_${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
   const newSession = {
     id: `a0000000-0000-0000-0000-${Date.now().toString().slice(-12)}`,
     session_code: code,
-    title,
-    venue: venue || 'DIET Gangtok Academic Auditorium',
+    title: String(title).trim(),
+    venue: venue ? String(venue).trim() : 'DIET Gangtok Academic Auditorium',
     session_date: session_date || new Date().toISOString().split('T')[0],
     qr_token_hash: qrHash,
     is_active: true,
@@ -342,7 +478,10 @@ async function createTrainingSession(req, res) {
 
   memoryStore.training_sessions.unshift(newSession);
   saveStore();
-  logAuditEvent(req.user.id, 'TRAINING_SESSION_CREATED', 'training_sessions', newSession.session_code, newSession);
+  logAuditEvent(req.user.id, 'TRAINING_SESSION_CREATED', 'training_sessions', newSession.session_code, {
+    title: newSession.title,
+    venue: newSession.venue
+  });
 
   return res.status(201).json({
     success: true,
@@ -351,13 +490,18 @@ async function createTrainingSession(req, res) {
   });
 }
 
-// GET /api/v1/auth/teacher-registrations
-// Returns all teachers with full District, Block, School (UDISE), registration_status & registered_by
+// GET /api/v1/auth/teacher-registrations (Strictly scoped by Admin jurisdiction)
 async function getTeacherRegistrations(req, res) {
-  const teachers = memoryStore.users
-    .filter(u => u.role === 'TEACHER')
-    .map(u => formatUserProfile(u));
+  const user = req.user;
+  let teacherRecords = memoryStore.users.filter(u => u.role === 'TEACHER');
 
+  if (user.role === 'DISTRICT_ADMIN') {
+    teacherRecords = teacherRecords.filter(u => Number(u.district_id) === Number(user.district_id));
+  } else if (user.role === 'BLOCK_ADMIN') {
+    teacherRecords = teacherRecords.filter(u => Number(u.block_id) === Number(user.block_id));
+  }
+
+  const teachers = teacherRecords.map(u => formatUserProfile(u));
   const pendingCount = teachers.filter(t => t.registration_status === 'PENDING_APPROVAL').length;
   const approvedCount = teachers.filter(t => t.registration_status === 'APPROVED').length;
 
@@ -371,10 +515,9 @@ async function getTeacherRegistrations(req, res) {
 }
 
 // POST /api/v1/auth/teacher-registrations/:id/approve
-// Super Admin approves (or rejects) a self-registered teacher so they become a Valid Registered Teacher
 async function approveTeacherRegistration(req, res) {
   const teacherId = req.params.id;
-  const { status } = req.body; // 'APPROVED' or 'REJECTED'
+  const { status } = req.body || {};
   const effectiveStatus = status === 'REJECTED' ? 'REJECTED' : 'APPROVED';
 
   const teacher = memoryStore.users.find(u => u.id === teacherId && u.role === 'TEACHER');
@@ -400,7 +543,7 @@ async function approveTeacherRegistration(req, res) {
       badge_label: 'VALID REGISTERED TEACHER',
       icon: '✅',
       title: 'Super Admin Approved Your Teacher Registration!',
-      message: `Dr. P. Sharma (Super Admin • DIET Gangtok) verified your District, Block & School details and approved you as a Valid Registered Teacher. ${enrolledTasks} classroom phonics tasks have been enrolled into your dashboard.`,
+      message: `${req.user?.full_name || 'Super Admin'} (DIET Gangtok) verified your District, Block & School details and approved you as a Valid Registered Teacher. ${enrolledTasks} classroom phonics tasks have been enrolled into your dashboard.`,
       sender_name: req.user?.full_name || 'Dr. P. Sharma',
       sender_role: 'Super Admin • DIET Gangtok',
       action_type: 'DISMISS',
@@ -414,7 +557,7 @@ async function approveTeacherRegistration(req, res) {
   }
 
   saveStore();
-  logAuditEvent(req.user?.id || 'SUPER_ADMIN', `TEACHER_REGISTRATION_${effectiveStatus}`, 'users', teacher.id, {
+  logAuditEvent(req.user.id, `TEACHER_REGISTRATION_${effectiveStatus}`, 'users', teacher.id, {
     teacher_name: teacher.full_name,
     status: effectiveStatus,
     enrolled_tasks: enrolledTasks
@@ -430,16 +573,15 @@ async function approveTeacherRegistration(req, res) {
 }
 
 // POST /api/v1/auth/nomination-requisition
-// Super Admin asks for teachers from each school through the hierarchy (District -> Block -> School) to attend training
 async function sendNominationRequisition(req, res) {
-  const { training_center, training_date, target_district_id, notes } = req.body;
+  const { training_center, training_date, target_district_id, notes } = req.body || {};
 
   const reqEntry = {
     id: `req-${Date.now()}`,
-    training_center: training_center || 'DIET Gangtok Academic Training Center',
+    training_center: training_center ? String(training_center).trim() : 'DIET Gangtok Academic Training Center',
     training_date: training_date || '2026-11-05',
     target_district_id: target_district_id ? parseInt(target_district_id, 10) : null,
-    notes: notes || 'Depute 1 LKG and 1 UKG teacher from every school through District & Block Admin hierarchy to attend the training center and get registered.',
+    notes: notes ? String(notes).trim() : 'Depute 1 LKG and 1 UKG teacher from every school through District & Block Admin hierarchy to attend the training center and get registered.',
     created_by: req.user?.full_name || 'Dr. P. Sharma (Super Admin)',
     created_at: new Date().toISOString()
   };
@@ -479,6 +621,8 @@ async function sendNominationRequisition(req, res) {
 
 module.exports = {
   login,
+  logout,
+  changePassword,
   registerTeacher,
   verifyTrainingQr,
   getProfile,

@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
-const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
+const { memoryStore, saveStore, logAuditEvent, rebuildIndexes } = require('../../database/db');
+const { validatePasswordStrength, generateSecureTempPassword, sanitizeUserObject } = require('../../utils/security');
 
 // GET /api/v1/hierarchy/districts
 async function getDistricts(req, res) {
@@ -81,7 +82,9 @@ async function createStudent(req, res) {
   const { roll_no, full_name, grade, school_id } = req.body;
   const user = req.user;
 
-  const targetSchoolId = school_id ? parseInt(school_id, 10) : user.school_id;
+  const targetSchoolId = (user.role === 'TEACHER')
+    ? user.school_id
+    : (school_id ? parseInt(school_id, 10) : user.school_id);
   const school = memoryStore.schools.find(s => s.id === targetSchoolId);
 
   if (!school || !full_name || !grade) {
@@ -89,6 +92,17 @@ async function createStudent(req, res) {
       success: false,
       message: 'full_name, grade (LKG or UKG), and valid school are required.'
     });
+  }
+
+  // Enforce strict jurisdictional scope
+  if (user.role === 'TEACHER' && school_id && parseInt(school_id, 10) !== Number(user.school_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: Teachers can only add students to their assigned school.' });
+  }
+  if (user.role === 'BLOCK_ADMIN' && Number(school.block_id) !== Number(user.block_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only add students to schools inside your assigned Block.' });
+  }
+  if (user.role === 'DISTRICT_ADMIN' && Number(school.district_id) !== Number(user.district_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only add students to schools inside your assigned District.' });
   }
 
   const newStudent = {
@@ -163,9 +177,9 @@ async function createSchool(req, res) {
 }
 
 // POST /api/v1/hierarchy/users
-// Allows Super Admin, District Admin, or Block Admin to onboard users within their scope
+// Allows Super Admin, District Admin, or Block Admin to onboard users strictly within their scope
 async function createScopedUser(req, res) {
-  const { full_name, email, phone, role, assigned_grade, district_id, block_id, school_id } = req.body;
+  const { full_name, email, phone, password, role, assigned_grade, district_id, block_id, school_id } = req.body;
   const admin = req.user;
 
   if (!full_name || !phone || !role) {
@@ -175,15 +189,20 @@ async function createScopedUser(req, res) {
     });
   }
 
-  // Enforce role hierarchy creation rules
-  if (admin.role === 'DISTRICT_ADMIN' && !['BLOCK_ADMIN', 'TEACHER'].includes(role)) {
-    return res.status(403).json({ success: false, message: 'District Admins can only onboard Block Admins or Teachers within their district.' });
-  }
-  if (admin.role === 'BLOCK_ADMIN' && role !== 'TEACHER') {
-    return res.status(403).json({ success: false, message: 'Block Admins can only onboard Teachers within their block.' });
+  const validRoles = ['SUPER_ADMIN', 'DISTRICT_ADMIN', 'BLOCK_ADMIN', 'SCHOOL_ADMIN', 'SCHOOL_USER', 'TEACHER'];
+  if (!validRoles.includes(role)) {
+    return res.status(400).json({ success: false, message: 'Invalid role specified.' });
   }
 
-  const effectiveDistrictId = admin.role === 'DISTRICT_ADMIN' || admin.role === 'BLOCK_ADMIN'
+  // Enforce strict role hierarchy creation rules
+  if (admin.role === 'DISTRICT_ADMIN' && !['BLOCK_ADMIN', 'SCHOOL_ADMIN', 'SCHOOL_USER', 'TEACHER'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'District Admins can only onboard Block Admins, School Users, or Teachers within their district.' });
+  }
+  if (admin.role === 'BLOCK_ADMIN' && !['SCHOOL_ADMIN', 'SCHOOL_USER', 'TEACHER'].includes(role)) {
+    return res.status(403).json({ success: false, message: 'Block Admins can only onboard School Users or Teachers within their block.' });
+  }
+
+  const effectiveDistrictId = (admin.role === 'DISTRICT_ADMIN' || admin.role === 'BLOCK_ADMIN')
     ? admin.district_id
     : (district_id ? parseInt(district_id, 10) : null);
 
@@ -193,11 +212,47 @@ async function createScopedUser(req, res) {
 
   const effectiveSchoolId = school_id ? parseInt(school_id, 10) : null;
 
-  const passwordHash = await bcrypt.hash('Kuzu@123', 10);
+  // Verify target block/school belong to admin jurisdiction
+  if (effectiveBlockId && admin.role === 'DISTRICT_ADMIN') {
+    const blk = memoryStore.blocks.find(b => Number(b.id) === Number(effectiveBlockId));
+    if (!blk || Number(blk.district_id) !== Number(admin.district_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Target block is outside your District.' });
+    }
+  }
+  if (effectiveSchoolId && admin.role !== 'SUPER_ADMIN') {
+    const sch = memoryStore.schools.find(s => Number(s.id) === Number(effectiveSchoolId));
+    if (!sch) {
+      return res.status(400).json({ success: false, message: 'Specified school_id does not exist.' });
+    }
+    if (admin.role === 'BLOCK_ADMIN' && Number(sch.block_id) !== Number(admin.block_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Target school is outside your Block.' });
+    }
+    if (admin.role === 'DISTRICT_ADMIN' && Number(sch.district_id) !== Number(admin.district_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Target school is outside your District.' });
+    }
+  }
+
+  const cleanPhone = String(phone).trim();
+  const cleanEmail = email ? String(email).trim().toLowerCase() : `${role.toLowerCase()}.${cleanPhone}@sikkim.gov.in`;
+  if (memoryStore.users.some(u => u.phone === cleanPhone || (u.email && u.email.toLowerCase() === cleanEmail))) {
+    return res.status(409).json({ success: false, message: 'A user with this email or phone already exists.' });
+  }
+
+  let plainPwd = password;
+  let generatedTempPassword = null;
+  if (plainPwd) {
+    const check = validatePasswordStrength(plainPwd);
+    if (!check.valid) return res.status(400).json({ success: false, message: check.message });
+  } else {
+    plainPwd = generateSecureTempPassword();
+    generatedTempPassword = plainPwd;
+  }
+
+  const passwordHash = await bcrypt.hash(plainPwd, 10);
   const newUser = {
     id: `u0000000-0000-4000-8000-${Date.now().toString().slice(-12)}`,
-    email: email ? String(email).trim().toLowerCase() : `${role.toLowerCase()}.${phone}@sikkim.gov.in`,
-    phone: String(phone).trim(),
+    email: cleanEmail,
+    phone: cleanPhone,
     password_hash: passwordHash,
     full_name: String(full_name).trim(),
     role,
@@ -205,17 +260,21 @@ async function createScopedUser(req, res) {
     school_id: effectiveSchoolId,
     block_id: effectiveBlockId,
     district_id: effectiveDistrictId,
+    registration_status: 'APPROVED',
+    is_approved: true,
     training_verified_at: new Date().toISOString()
   };
 
   memoryStore.users.push(newUser);
+  rebuildIndexes();
   saveStore();
   logAuditEvent(admin.id, 'USER_ONBOARDED', 'users', newUser.id, { role: newUser.role, full_name: newUser.full_name });
 
   return res.status(201).json({
     success: true,
     message: `${newUser.role} "${newUser.full_name}" onboarded successfully.`,
-    user: newUser
+    ...(generatedTempPassword ? { temporaryPassword: generatedTempPassword } : {}),
+    user: sanitizeUserObject(newUser)
   });
 }
 
@@ -365,13 +424,26 @@ async function getScopedHierarchy(req, res) {
 // SUPER ADMIN MASTER DATA & DYNAMIC CONTENT MANAGEMENT (CMS) ENDPOINTS
 // ==============================================================================
 
-// GET /api/v1/hierarchy/masters-bundle (Public/App Initialization & Super Admin Master View)
+// GET /api/v1/hierarchy/masters-bundle
+// Public callers receive ONLY non-PII directory masters (districts, blocks, schools, classes, CMS, phonemes).
+// Authenticated admins receive role-scoped user directories; unauthenticated callers NEVER receive user PII.
 async function getMastersBundle(req, res) {
-  const sanitizedUsers = (memoryStore.users || []).map(u => {
+  let scopedUsers = [];
+  if (req.user) {
+    if (req.user.role === 'SUPER_ADMIN') {
+      scopedUsers = memoryStore.users || [];
+    } else if (req.user.role === 'DISTRICT_ADMIN') {
+      scopedUsers = (memoryStore.users || []).filter(u => Number(u.district_id) === Number(req.user.district_id));
+    } else if (req.user.role === 'BLOCK_ADMIN') {
+      scopedUsers = (memoryStore.users || []).filter(u => Number(u.block_id) === Number(req.user.block_id));
+    }
+  }
+
+  const sanitizedUsers = scopedUsers.map(u => {
     const d = (memoryStore.districts || []).find(x => x.id === u.district_id);
     const b = (memoryStore.blocks || []).find(x => x.id === u.block_id);
     const s = (memoryStore.schools || []).find(x => x.id === u.school_id);
-    const { password_hash, ...safe } = u;
+    const safe = sanitizeUserObject(u);
     return {
       ...safe,
       district_name: d?.name || (u.role === 'SUPER_ADMIN' ? 'All 6 Districts (State Apex)' : 'Unassigned'),
@@ -443,15 +515,22 @@ async function deleteDistrict(req, res) {
 // --- 2. BLOCK MASTER CRUD ---
 async function createBlock(req, res) {
   const { name, code, district_id } = req.body;
-  if (!name || !district_id) {
+  const user = req.user;
+  const targetDistrictId = user.role === 'DISTRICT_ADMIN' ? Number(user.district_id) : Number(district_id);
+
+  if (!name || !targetDistrictId) {
     return res.status(400).json({ success: false, message: 'Block Name and District are required.' });
   }
+  if (user.role === 'DISTRICT_ADMIN' && district_id && Number(district_id) !== Number(user.district_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only create blocks inside your assigned District.' });
+  }
+
   const nextId = memoryStore.blocks.reduce((max, b) => Math.max(max, Number(b.id) || 0), 0) + 1;
-  const dist = memoryStore.districts.find(d => Number(d.id) === Number(district_id));
+  const dist = memoryStore.districts.find(d => Number(d.id) === targetDistrictId);
   const cleanCode = code ? String(code).trim().toUpperCase() : `${dist?.code || 'BLK'}-BLK-0${nextId}`;
   const newBlock = {
     id: nextId,
-    district_id: Number(district_id),
+    district_id: targetDistrictId,
     name: String(name).trim(),
     code: cleanCode
   };
@@ -466,10 +545,17 @@ async function updateBlock(req, res) {
   const idx = memoryStore.blocks.findIndex(b => Number(b.id) === id);
   if (idx === -1) return res.status(404).json({ success: false, message: 'Block not found.' });
 
+  const user = req.user;
+  if (user.role === 'DISTRICT_ADMIN' && Number(memoryStore.blocks[idx].district_id) !== Number(user.district_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only update blocks inside your assigned District.' });
+  }
+
   const { name, code, district_id } = req.body;
   if (name) memoryStore.blocks[idx].name = String(name).trim();
   if (code) memoryStore.blocks[idx].code = String(code).trim().toUpperCase();
-  if (district_id) memoryStore.blocks[idx].district_id = Number(district_id);
+  if (district_id && user.role === 'SUPER_ADMIN') {
+    memoryStore.blocks[idx].district_id = Number(district_id);
+  }
   saveStore();
   logAuditEvent(req.user?.id, 'BLOCK_UPDATED', 'blocks', id, memoryStore.blocks[idx]);
   return res.status(200).json({ success: true, message: 'Block updated.', block: memoryStore.blocks[idx] });
@@ -492,15 +578,24 @@ async function updateSchool(req, res) {
   const idx = memoryStore.schools.findIndex(s => Number(s.id) === id);
   if (idx === -1) return res.status(404).json({ success: false, message: 'School not found.' });
 
+  const user = req.user;
+  const school = memoryStore.schools[idx];
+  if (user.role === 'BLOCK_ADMIN' && Number(school.block_id) !== Number(user.block_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only update schools inside your assigned Block.' });
+  }
+  if (user.role === 'DISTRICT_ADMIN' && Number(school.district_id) !== Number(user.district_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden: You can only update schools inside your assigned District.' });
+  }
+
   const { name, udise_code, block_id, district_id, category } = req.body;
-  if (name) memoryStore.schools[idx].name = String(name).trim();
-  if (udise_code) memoryStore.schools[idx].udise_code = String(udise_code).trim();
-  if (block_id) memoryStore.schools[idx].block_id = Number(block_id);
-  if (district_id) memoryStore.schools[idx].district_id = Number(district_id);
-  if (category) memoryStore.schools[idx].category = String(category).trim();
+  if (name) school.name = String(name).trim();
+  if (udise_code) school.udise_code = String(udise_code).trim();
+  if (block_id && user.role === 'SUPER_ADMIN') school.block_id = Number(block_id);
+  if (district_id && user.role === 'SUPER_ADMIN') school.district_id = Number(district_id);
+  if (category) school.category = String(category).trim();
   saveStore();
-  logAuditEvent(req.user?.id, 'SCHOOL_UPDATED', 'schools', id, memoryStore.schools[idx]);
-  return res.status(200).json({ success: true, message: 'School updated.', school: memoryStore.schools[idx] });
+  logAuditEvent(req.user?.id, 'SCHOOL_UPDATED', 'schools', id, school);
+  return res.status(200).json({ success: true, message: 'School updated.', school });
 }
 
 async function deleteSchool(req, res) {
@@ -575,44 +670,87 @@ async function deleteClass(req, res) {
   return res.status(200).json({ success: true, message: `Class "${removed.name}" deleted.`, deleted: removed });
 }
 
-// --- 5. USER MASTER CRUD ---
+// --- 5. USER MASTER CRUD (Strictly Role-Scoped & Privilege-Escalation Hardened) ---
 async function getUsers(req, res) {
-  const users = (memoryStore.users || []).map(u => {
-    const { password_hash, ...safe } = u;
-    return safe;
-  });
+  const actor = req.user;
+  let filtered = memoryStore.users || [];
+
+  if (actor.role === 'DISTRICT_ADMIN') {
+    filtered = filtered.filter(u => Number(u.district_id) === Number(actor.district_id));
+  } else if (actor.role === 'BLOCK_ADMIN') {
+    filtered = filtered.filter(u => Number(u.block_id) === Number(actor.block_id));
+  }
+
+  const users = filtered.map(u => sanitizeUserObject(u));
   return res.status(200).json({ success: true, users });
 }
 
 async function updateUser(req, res) {
   const { id } = req.params;
+  const actor = req.user;
   const idx = memoryStore.users.findIndex(u => String(u.id) === String(id));
   if (idx === -1) return res.status(404).json({ success: false, message: 'User not found.' });
 
-  const { full_name, email, phone, role, assigned_grade, district_id, block_id, school_id, approval_status, employee_id, qualification } = req.body;
   const target = memoryStore.users[idx];
+  const { full_name, email, phone, role, assigned_grade, district_id, block_id, school_id, approval_status, employee_id, qualification } = req.body;
+
+  // Enforce strict horizontal & vertical authorization boundaries
+  if (actor.role === 'BLOCK_ADMIN') {
+    if (!['TEACHER', 'SCHOOL_USER', 'SCHOOL_ADMIN'].includes(target.role) || Number(target.block_id) !== Number(actor.block_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Block Admins can only update Teachers or School Users inside their assigned Block.' });
+    }
+    if (role && role !== target.role) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Only Super Admin can modify user roles.' });
+    }
+    if ((district_id !== undefined && Number(district_id) !== Number(actor.district_id)) ||
+        (block_id !== undefined && Number(block_id) !== Number(actor.block_id))) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Cannot reassign user outside your Block.' });
+    }
+  } else if (actor.role === 'DISTRICT_ADMIN') {
+    if (['SUPER_ADMIN', 'DISTRICT_ADMIN'].includes(target.role) || Number(target.district_id) !== Number(actor.district_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: District Admins can only update lower-tier users inside their assigned District.' });
+    }
+    if (role && role !== target.role) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Only Super Admin can modify user roles.' });
+    }
+    if (district_id !== undefined && Number(district_id) !== Number(actor.district_id)) {
+      return res.status(403).json({ success: false, message: 'Forbidden: Cannot reassign user outside your District.' });
+    }
+  }
 
   if (full_name) target.full_name = String(full_name).trim();
   if (email) target.email = String(email).trim().toLowerCase();
   if (phone) target.phone = String(phone).trim();
-  if (role) target.role = role;
   if (assigned_grade !== undefined) target.assigned_grade = assigned_grade;
-  if (district_id !== undefined) target.district_id = district_id ? Number(district_id) : null;
-  if (block_id !== undefined) target.block_id = block_id ? Number(block_id) : null;
-  if (school_id !== undefined) target.school_id = school_id ? Number(school_id) : null;
-  if (employee_id !== undefined) target.employee_id = employee_id;
-  if (qualification !== undefined) target.qualification = qualification;
-  if (approval_status !== undefined) {
-    target.approval_status = approval_status;
-    if (approval_status === 'APPROVED' && !target.training_verified_at) {
-      target.training_verified_at = new Date().toISOString();
+  if (employee_id !== undefined) target.employee_id = String(employee_id).trim();
+  if (qualification !== undefined) target.qualification = String(qualification).trim();
+
+  // Only Super Admin may elevate/change roles, jurisdiction, or approval status
+  if (actor.role === 'SUPER_ADMIN') {
+    const validRoles = ['SUPER_ADMIN', 'DISTRICT_ADMIN', 'BLOCK_ADMIN', 'SCHOOL_ADMIN', 'SCHOOL_USER', 'TEACHER'];
+    if (role) {
+      if (!validRoles.includes(role)) {
+        return res.status(400).json({ success: false, message: 'Invalid role specified.' });
+      }
+      target.role = role;
+    }
+    if (district_id !== undefined) target.district_id = district_id ? Number(district_id) : null;
+    if (block_id !== undefined) target.block_id = block_id ? Number(block_id) : null;
+    if (school_id !== undefined) target.school_id = school_id ? Number(school_id) : null;
+    if (approval_status !== undefined) {
+      target.approval_status = approval_status;
+      target.registration_status = approval_status;
+      target.is_approved = approval_status === 'APPROVED';
+      if (approval_status === 'APPROVED' && !target.training_verified_at) {
+        target.training_verified_at = new Date().toISOString();
+      }
     }
   }
 
+  rebuildIndexes();
   saveStore();
   logAuditEvent(req.user?.id, 'USER_UPDATED', 'users', target.id, { full_name: target.full_name, role: target.role });
-  const { password_hash, ...safeUser } = target;
-  return res.status(200).json({ success: true, message: `User "${target.full_name}" updated.`, user: safeUser });
+  return res.status(200).json({ success: true, message: `User "${target.full_name}" updated.`, user: sanitizeUserObject(target) });
 }
 
 async function deleteUser(req, res) {
@@ -632,13 +770,20 @@ async function deleteUser(req, res) {
 async function updateCmsContent(req, res) {
   if (!memoryStore.cms_content) memoryStore.cms_content = {};
   const payload = req.body || {};
+  const forbiddenKeys = new Set(['__proto__', 'constructor', 'prototype']);
+  const safeUpdate = {};
+  for (const [key, val] of Object.entries(payload)) {
+    if (!forbiddenKeys.has(key) && typeof key === 'string' && key.length <= 64) {
+      safeUpdate[key] = typeof val === 'string' ? val.trim() : val;
+    }
+  }
   memoryStore.cms_content = {
     ...memoryStore.cms_content,
-    ...payload,
+    ...safeUpdate,
     updated_at: new Date().toISOString()
   };
   saveStore();
-  logAuditEvent(req.user?.id, 'CMS_CONTENT_UPDATED', 'cms_content', 'global', { keys: Object.keys(payload) });
+  logAuditEvent(req.user?.id, 'CMS_CONTENT_UPDATED', 'cms_content', 'global', { keys: Object.keys(safeUpdate) });
   return res.status(200).json({
     success: true,
     message: 'Dynamic App Content updated and published across all roles!',

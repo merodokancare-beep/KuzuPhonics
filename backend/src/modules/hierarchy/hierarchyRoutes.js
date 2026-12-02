@@ -1,15 +1,16 @@
 const express = require('express');
 const router = express.Router();
 const hierarchyController = require('./hierarchyController');
-const { authenticateToken, requireRoles } = require('../../middleware/auth');
+const { authenticateToken, optionalAuthenticateToken, requireRoles } = require('../../middleware/auth');
 const { cacheEndpoint, invalidateCache } = require('../../middleware/cache');
 
-// Micro-cached public directory lookups (60s TTL)
+// Micro-cached public directory lookups (60s TTL — non-PII master data only)
 router.get('/districts', cacheEndpoint(60), hierarchyController.getDistricts);
 router.get('/blocks', cacheEndpoint(60), hierarchyController.getBlocks);
 router.get('/schools', cacheEndpoint(60), hierarchyController.getSchools);
 router.get('/classes', cacheEndpoint(60), hierarchyController.getClasses);
-router.get('/masters-bundle', cacheEndpoint(60), hierarchyController.getMastersBundle);
+// Masters bundle never cached globally so authenticated admin users are never leaked to anonymous callers
+router.get('/masters-bundle', optionalAuthenticateToken, hierarchyController.getMastersBundle);
 router.get('/scoped-view', authenticateToken, hierarchyController.getScopedHierarchy);
 
 // Student Roster endpoints (for weekly 5-6 student NCF-FS / HPC observation checklist)

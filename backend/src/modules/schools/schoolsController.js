@@ -79,9 +79,15 @@ async function submitNominations(req, res) {
     nominations // array of { standard, teacher_name, phone, employee_code, notes }
   } = req.body;
 
-  const targetSchoolId = school_id ? parseInt(school_id, 10) : user.school_id;
+  // Enforce strict school ownership for SCHOOL_USER / SCHOOL_ADMIN
+  const targetSchoolId = (user.role === 'SUPER_ADMIN' && school_id)
+    ? parseInt(school_id, 10)
+    : user.school_id;
   if (!targetSchoolId) {
     return res.status(400).json({ success: false, message: 'school_id is required.' });
+  }
+  if (user.role !== 'SUPER_ADMIN' && school_id && parseInt(school_id, 10) !== Number(user.school_id)) {
+    return res.status(403).json({ success: false, message: 'Forbidden. You can only submit nominations for your assigned school.' });
   }
 
   if (!Array.isArray(nominations) || nominations.length === 0) {

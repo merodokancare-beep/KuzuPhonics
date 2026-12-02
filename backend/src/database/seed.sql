@@ -51,7 +51,7 @@ ON CONFLICT (session_code) DO NOTHING;
 
 -- 6. SEED CORE ACCOUNTS ACROSS 4 TIERS
 -- Note: Pre-hashed password for 'Kuzu@123'
--- Hash: $2a$10$wT0lVl8C9zW8tq3b4V1Z6eZ9k2Y5uH8wM1s7vB3nQ6pL4oK9jD7eW
+-- Hash: $2a$10$YgJOknHXNnmI76bJmk0fEOmnjooxJFHOvaKGMv2r31d5VHdarXJya
 INSERT INTO users (id, email, phone, password_hash, full_name, role, assigned_grade, school_id, block_id, district_id, is_active, training_verified_at) VALUES
 ('11111111-1111-1111-1111-111111111111', 'diet.superadmin@sikkim.gov.in', '9800000001', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Dr. P. Sharma (DIET Gangtok Academic Apex)', 'SUPER_ADMIN', 'NONE', NULL, NULL, NULL, TRUE, CURRENT_TIMESTAMP),
 ('22222222-2222-2222-2222-222222222222', 'district.gangtok@sikkim.gov.in', '9800000002', '$2a$10$1rN87f2xH87u8J9G5s4Ose7K5yG1Q5zZ.wWv1E3rT5yU7iO9pL.Ma', 'Shri T. Bhutia (Joint Director - Gangtok District)', 'DISTRICT_ADMIN', 'NONE', NULL, NULL, 1, TRUE, CURRENT_TIMESTAMP),

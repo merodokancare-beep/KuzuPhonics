@@ -1,12 +1,24 @@
 const fs = require('fs');
 const path = require('path');
 const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
+const { verifyMediaMagicBytes } = require('../../utils/security');
 
 // POST /api/v1/submissions/upload-media
-// Handles multipart file uploads (classroom video, student portfolio photo, or voice feedback)
+// Handles multipart file uploads with strict MIME + magic-byte validation
 async function uploadMediaFile(req, res) {
   if (!req.file) {
     return res.status(400).json({ success: false, message: 'No media file provided.' });
+  }
+
+  // Verify actual binary file signature (magic bytes) to block spoofed extensions/MIME types
+  if (!verifyMediaMagicBytes(req.file.path)) {
+    try {
+      fs.unlinkSync(req.file.path);
+    } catch (_) {}
+    return res.status(400).json({
+      success: false,
+      message: 'File content failed binary signature verification. Upload a genuine video, audio, or image file.'
+    });
   }
 
   const rawSize = req.file.size || 15000000;
@@ -16,10 +28,9 @@ async function uploadMediaFile(req, res) {
 
   return res.status(201).json({
     success: true,
-    message: 'Media uploaded and optimized via H.264/AAC compression pipeline.',
+    message: 'Media uploaded and verified securely.',
     media: {
       filename: req.file.filename,
-      originalName: req.file.originalname,
       mimeType: req.file.mimetype,
       url: fileUrl,
       rawSizeBytes: rawSize,
@@ -128,10 +139,12 @@ async function createSubmission(req, res) {
       };
       memoryStore.student_assessments.push(record);
 
-      // Update student's current HPC level in roster
+      // Update student's current HPC level in roster (strictly scoped to teacher's own school)
       if (sa.student_id) {
         const stu = (memoryStore.students || []).find(s => s.id === sa.student_id);
-        if (stu) stu.current_hpc_level = record.performance_level;
+        if (stu && (req.user.role === 'SUPER_ADMIN' || Number(stu.school_id) === Number(teacher?.school_id))) {
+          stu.current_hpc_level = record.performance_level;
+        }
       }
     });
   }

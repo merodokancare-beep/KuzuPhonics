@@ -67,10 +67,10 @@ async function runTests() {
     console.log(`✅ [Test 2] Institutionalized Curriculum verified (${curr.data.count} modules from July to November).`);
 
     // 3. Role Authentication (Teacher, Block Admin, District Admin, Super Admin)
-    const loginTeacher = await request('POST', '/api/v1/auth/login', { identifier: 'teacher.lkg@sikkim.gov.in' });
-    const loginBlockGtk = await request('POST', '/api/v1/auth/login', { identifier: 'block.gangtok@sikkim.gov.in' });
-    const loginDistGtk = await request('POST', '/api/v1/auth/login', { identifier: 'district.gangtok@sikkim.gov.in' });
-    const loginSuper = await request('POST', '/api/v1/auth/login', { identifier: 'diet.superadmin@sikkim.gov.in' });
+    const loginTeacher = await request('POST', '/api/v1/auth/login', { identifier: 'teacher.lkg@sikkim.gov.in', password: 'Kuzu@123' });
+    const loginBlockGtk = await request('POST', '/api/v1/auth/login', { identifier: 'block.gangtok@sikkim.gov.in', password: 'Kuzu@123' });
+    const loginDistGtk = await request('POST', '/api/v1/auth/login', { identifier: 'district.gangtok@sikkim.gov.in', password: 'Kuzu@123' });
+    const loginSuper = await request('POST', '/api/v1/auth/login', { identifier: 'diet.superadmin@sikkim.gov.in', password: 'Kuzu@123' });
 
     assert.strictEqual(loginTeacher.data.user.role, 'TEACHER');
     assert.strictEqual(loginBlockGtk.data.user.role, 'BLOCK_ADMIN');

@@ -176,113 +176,52 @@ const ApiService = {
   },
 
   async login(identifier, password) {
-    const cleanId = String(identifier || '').trim().toLowerCase();
-    const localTeachers = this.getLocalTeacherDirectory();
-    const matchedLocal = localTeachers.find(
-      t => (t.email && t.email.toLowerCase() === cleanId) || t.phone === String(identifier || '').trim()
-    );
+    if (!identifier || !password) {
+      return { success: false, message: 'Email/phone and password are required.' };
+    }
 
     try {
       const res = await fetch(`${API_BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, password })
+        body: JSON.stringify({ identifier: String(identifier).trim(), password })
       });
       const data = await res.json();
-      if (data.success && data.user) {
-        if (matchedLocal) {
-          data.user.registration_status = matchedLocal.registration_status;
-          data.user.is_approved = matchedLocal.is_approved;
-          data.user.registered_by = matchedLocal.registered_by;
-          data.user.employee_code = matchedLocal.employee_code;
-          data.user.qualification = matchedLocal.qualification;
-        }
-        return data;
-      }
-      if (matchedLocal) {
-        return {
-          success: true,
-          token: `local_jwt_${matchedLocal.id}`,
-          user: matchedLocal
-        };
-      }
       return data;
     } catch (err) {
-      if (matchedLocal) {
-        return {
-          success: true,
-          token: `local_jwt_${matchedLocal.id}`,
-          user: matchedLocal
-        };
-      }
-      console.warn('[API Fallback] Server unreachable, using local profile.');
       return {
-        success: true,
-        token: 'mock_jwt_token_teacher_lkg',
-        user: localTeachers[2]
+        success: false,
+        message: 'Unable to reach authentication server. Please verify your internet connection and try again.'
       };
     }
   },
 
+  async logout() {
+    try {
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: 'POST',
+        headers: this.getHeaders()
+      });
+    } catch (_) {
+      // Clear local session regardless of network availability
+    }
+    return { success: true };
+  },
+
   async registerTeacher(payload) {
-    const isBySuperAdmin = Boolean(payload.registered_by_super_admin);
-    const localTeachers = this.getLocalTeacherDirectory();
-
-    const newTeacherObj = {
-      id: `tchr-${Date.now()}`,
-      full_name: payload.full_name,
-      email: payload.email || `teacher.${payload.phone}@sikkim.gov.in`,
-      phone: payload.phone,
-      role: 'TEACHER',
-      assigned_grade: payload.assigned_grade || 'LKG',
-      employee_code: payload.employee_code || `SKM-EMP-${String(payload.phone || '0000').slice(-4)}`,
-      qualification: payload.qualification || 'D.El.Ed • ECCE Certified',
-      registration_status: isBySuperAdmin ? 'APPROVED' : 'PENDING_APPROVAL',
-      is_approved: isBySuperAdmin,
-      registered_by: isBySuperAdmin ? 'SUPER_ADMIN_TRAINING' : 'SELF_REGISTERED',
-      training_center_name: payload.training_center_name || 'DIET Gangtok Training Center',
-      submitted_at: new Date().toISOString(),
-      district: { id: parseInt(payload.district_id || 1, 10), name: payload.district_name || 'Gangtok' },
-      block: { id: parseInt(payload.block_id || 1, 10), name: payload.block_name || 'Gangtok Block' },
-      school: {
-        id: Date.now(),
-        name: payload.school_name || 'Government Primary School Deorali',
-        udise_code: payload.school_udise || '11010100101'
-      },
-      training_verified: isBySuperAdmin
-    };
-
-    localTeachers.unshift(newTeacherObj);
-    localStorage.setItem('kuzu_registered_teachers', JSON.stringify(localTeachers));
-
     try {
       const res = await fetch(`${API_BASE_URL}/auth/register-teacher`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: this.getHeaders(),
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (data.success && data.user) {
-        data.user.registration_status = newTeacherObj.registration_status;
-        data.user.is_approved = newTeacherObj.is_approved;
-        data.user.registered_by = newTeacherObj.registered_by;
-        data.user.employee_code = newTeacherObj.employee_code;
-        data.user.qualification = newTeacherObj.qualification;
-        return data;
-      }
+      return await res.json();
     } catch (err) {
-      // Fall back to local object
+      return {
+        success: false,
+        message: 'Unable to reach server for teacher registration. Please try again when online.'
+      };
     }
-
-    return {
-      success: true,
-      token: `offline_jwt_${newTeacherObj.id}`,
-      enrolledTasksCount: isBySuperAdmin ? 5 : 0,
-      message: isBySuperAdmin
-        ? `Registered ${newTeacherObj.full_name} directly by Super Admin at Training Center! Immediately active (No approval required).`
-        : `Self-registration submitted for ${newTeacherObj.full_name}. Status: PENDING SUPER ADMIN APPROVAL.`,
-      user: newTeacherObj
-    };
   },
 
   async getTeacherRegistrations() {

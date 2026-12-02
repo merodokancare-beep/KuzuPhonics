@@ -6,7 +6,7 @@
   "server": {
     "androidScheme": "https",
     "iosScheme": "capacitor",
-    "cleartext": true
+    "cleartext": false
   },
   "plugins": {
     "SplashScreen": {
@@ -24,9 +24,9 @@
     "scrollEnabled": true
   },
   "android": {
-    "allowMixedContent": true,
+    "allowMixedContent": false,
     "captureInput": true,
-    "webContentsDebuggingEnabled": true
+    "webContentsDebuggingEnabled": false
   }
 }
 

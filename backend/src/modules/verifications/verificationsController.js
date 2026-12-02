@@ -1,4 +1,5 @@
 const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
+const { sanitizeCsvCell } = require('../../utils/security');
 
 // GET /api/v1/verifications/queue
 async function getVerificationQueue(req, res) {
@@ -74,10 +75,11 @@ async function reviewSubmission(req, res) {
   const { verification_status, pedagogical_feedback_text, feedback_audio_url } = req.body;
   const admin = req.user;
 
-  if (!verification_status || !pedagogical_feedback_text) {
+  const allowedStatuses = ['APPROVED', 'FEEDBACK_GIVEN', 'REJECTED'];
+  if (!verification_status || !allowedStatuses.includes(verification_status) || !pedagogical_feedback_text) {
     return res.status(400).json({
       success: false,
-      message: 'verification_status (APPROVED, FEEDBACK_GIVEN, REJECTED) and pedagogical_feedback_text are mandatory.'
+      message: 'Valid verification_status (APPROVED, FEEDBACK_GIVEN, REJECTED) and pedagogical_feedback_text are mandatory.'
     });
   }
 
@@ -263,21 +265,21 @@ async function exportComplianceReport(req, res) {
     const csvLines = [
       headers.join(','),
       ...rows.map(r => [
-        r.submission_id,
-        `"${r.district}"`,
-        `"${r.block}"`,
-        `"${r.school_name}"`,
-        r.udise_code,
-        `"${r.teacher_name}"`,
-        r.grade,
-        r.activity_code,
-        `"${(r.activity_title || '').replace(/"/g, '""')}"`,
-        r.beginner_count,
-        r.developing_count,
-        r.proficient_count,
-        r.verification_status,
-        `"${(r.feedback || '').replace(/"/g, '""')}"`,
-        r.submitted_at
+        sanitizeCsvCell(r.submission_id),
+        sanitizeCsvCell(r.district),
+        sanitizeCsvCell(r.block),
+        sanitizeCsvCell(r.school_name),
+        sanitizeCsvCell(r.udise_code),
+        sanitizeCsvCell(r.teacher_name),
+        sanitizeCsvCell(r.grade),
+        sanitizeCsvCell(r.activity_code),
+        sanitizeCsvCell(r.activity_title),
+        Number(r.beginner_count) || 0,
+        Number(r.developing_count) || 0,
+        Number(r.proficient_count) || 0,
+        sanitizeCsvCell(r.verification_status),
+        sanitizeCsvCell(r.feedback),
+        sanitizeCsvCell(r.submitted_at)
       ].join(','))
     ];
 
