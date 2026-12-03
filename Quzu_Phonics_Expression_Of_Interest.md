@@ -19,7 +19,7 @@
 | **Core Operational Paradigm** | Super Admin Direct Task Assignment to Registered Teachers + Scoped Monitoring by Upper Hierarchy |
 | **Key Operational Engine** | Teacher Onboarding at Training, Direct Phonics Task Assignment, In-App Video Uploads, Verification Panel & Offline Sync |
 | **Pedagogical Framework** | National Curriculum Framework for Foundational Stage (NCF-FS 2022: C-10.1 & C-10.3), Four Blocks Model & Sikkim HPC |
-| **Commercial Envelope** | **INR ₹ 5,50,000 (Rupees Five Lakhs Fifty Thousand Only)** — Turnkey Fixed Price |
+| **Commercial Envelope** | **Core Turnkey: INR ₹ 5,90,000 (Rupees Five Lakhs Ninety Thousand Only)** + **Third-Party CERT-In Security Audit (Higher-Side Ceiling: ₹ 1,75,000)** = **Total ₹ 7,65,000** *(Post-Year-1 AMC excluded; see Section 7.5)* |
 | **Submission Date** | November 2026 |
 | **Submitted By** | `[Bidder / Technology Partner / Agency Name]` |
 | **Submitted To** | The Principal / Evaluation Committee, District Institute of Education and Training (DIET) Gangtok |
@@ -279,53 +279,70 @@ A foundational design imperative of the Kuzu platform is **Future-Proof Modular 
 
 ---
 
-## 7. Turnkey App Development Costing & Commercial Proposal (Budget: ₹ 5.50 Lakhs)
+## 7. Turnkey App Development Costing & Commercial Proposal (Core Project Cost: ₹ 5.90 Lakhs + Security Audit)
 
-To deliver a robust, enterprise-grade, statewide digital governance and instructional platform within the revised financial envelope of **₹ 5,50,000 (Rupees Five Lakhs Fifty Thousand Only)**, our engineering strategy encompasses complete turnkey software development, deep mountain-terrain offline synchronization, on-device video optimization, full 4-tier hierarchical governance, integrated Holistic Progress Card (HPC) reporting, security hardening, capacity building, and an extended 1-year (12-month) comprehensive support and maintenance agreement. This delivers 100% of the functional, pedagogical, and administrative requirements mandated by DIET Gangtok and the Education Department, Government of Sikkim.
+To deliver a robust, enterprise-grade, statewide digital governance and instructional platform within the revised core financial envelope of **₹ 5,90,000 (Rupees Five Lakhs Ninety Thousand Only)** — comprising complete turnkey software engineering & 1-year SLA (**₹ 5,40,000**) plus dedicated 1-year cloud hosting & media infrastructure (**₹ 50,000**) — our engineering strategy encompasses full Android (Google Play Store) & Apple iOS (App Store) packaging, deep mountain-terrain offline synchronization, on-device video optimization, full 5-tier hierarchical governance, integrated Holistic Progress Card (HPC) reporting, OWASP/CERT-In pre-audit security hardening, capacity building, and a complimentary 1-year (12-month) support SLA.
+
+In addition, **Third-Party CERT-In Empanelled Security Audit & Safe-to-Host Certification** is provisioned separately on the higher side (**up to ₹ 1,75,000**, billed at actuals or waived if procured directly by DIET Gangtok / Sikkim IT Dept), bringing the maximum combined outlay to **₹ 7,65,000**. **Post-Year-1 Annual Maintenance Contract (AMC)** charges (Year 2 onwards) are strictly excluded from the present project cost and itemized separately in **Section 7.5**.
 
 ### 7.1 Itemized Module-by-Module Development Costing
 
 | Module Ref | Functional Module & Scope Description | Development Methodology | Commercial Cost (INR ₹) |
 | :--- | :--- | :--- | :---: |
-| **MOD-01** | **Cross-Platform Mobile Application (Class LKG & UKG Teachers)**<br/>• Teacher registration, school UDISE & training QR verification<br/>• Grade-tailored (LKG & UKG) weekly phonics activity roadmaps (centrally assigned by DIET Gangtok, followed & executed by teachers)<br/>• Interactive Reference Videos: Model teaching demos with clickable phoneme audio hotspots, slow-mo mouth articulation, in-video checkpoints & offline pre-caching<br/>• Integrated studio audio player for 44 phonemes & Kuzu Phonics Song<br/>• In-app camera, video recording sandbox (1-3 min) & preview<br/>• Digital 3-level assessment checklists (Beginner, Developing, Proficient)<br/>• Anecdotal record logger ('What happened?' & 'Next steps') & roll call<br/>• Geotagged student portfolio work and worksheet photo capture | Unified Cross-Platform Core<br/>*(Senior Mobile Engineers)* | **₹ 1,25,000** |
-| **MOD-02** | **Client-Side Video Compression & Media Optimization Engine**<br/>• Embedded FFmpeg mobile transcoding pipeline on device (H.264 / AAC)<br/>• 85% bandwidth reduction algorithms (100MB raw video → 10–15MB)<br/>• Automatic video poster thumbnail generation & duration constraints<br/>• Audio track normalization for classroom acoustic clarity in hill schools | Embedded Media Core<br/>*(Mobile Media Specialist)* | **₹ 55,000** |
-| **MOD-03** | **Offline-First SQLite Caching, Hill-Terrain Delta-Sync & Resumable Protocol**<br/>• Local encrypted SQLite database caching for remote mountain schools<br/>• Network state listener with automatic background retry daemon<br/>• Chunked resumable video upload protocol over weak 2G/3G/4G networks<br/>• Conflict-free event reconciliation when device returns online | SQLite / Delta Worker<br/>*(Mobile & DB Engineer)* | **₹ 60,000** |
-| **MOD-04** | **Enterprise Cloud Backend Core API, Multi-Tier RBAC & Database Services**<br/>• High-throughput asynchronous FastAPI / Node.js REST microservices<br/>• PostgreSQL 16 schema with Row-Level Security (RLS) multi-tenancy<br/>• 4-tier cascading permission engine (Super Admin → District → Block → Teacher)<br/>• Direct Task Assignment API: Super Admin dispatches tasks directly to teachers<br/>• JWT token authentication, refresh flows, rate-limiting & audit logging | Containerized Backend<br/>*(Cloud Backend Architect)* | **₹ 95,000** |
-| **MOD-05** | **Multi-Tier Web Administrative Portals & Direct Command Center**<br/>• Super Admin (DIET Gangtok) State Command Portal & Direct Task Allocator<br/>• Interactive Reference Video & Cue-Point Manager (upload model videos & map timestamps)<br/>• District Admin Monitoring & Comparative Block Dashboards (6 Districts)<br/>• Block Admin Video Verification Panel & School Compliance Tracker<br/>• Pedagogical feedback & text/voice mentoring interface<br/>• Automated Excel/PDF progress reports for SCERT & Samagra Shiksha | Responsive Web Portals<br/>*(Full-Stack Web Dev)* | **₹ 85,000** |
-| **MOD-06** | **Integrated Foundation Modules: Holistic Progress Card (HPC) & Numeracy Readiness**<br/>• Automated 360-degree Student Holistic Progress Card (HPC) PDF Generator compliant with NCF-FS / Sikkim context<br/>• Plug-and-Play Foundational Numeracy ('Kuzu Ganit') early math manipulatives & activity framework<br/>• Scalable domain entity hooks for seamless future primary grade scaling (Classes 1–3) | Modular DDD Framework<br/>*(Full-Stack Architect)* | **₹ 50,000** |
-| **MOD-07** | **System Testing, Security Hardening, DPDP Act Alignment & Deployment**<br/>• Real-device testing across entry-level Android smartphones (Android 9 to 15)<br/>• India Digital Personal Data Protection (DPDP) Act 2023 compliance & student privacy<br/>• Production APK compilation, code signing & Sikkim SDC / Cloud Docker deployment<br/>• SSL/TLS 1.3 encryption, secure pre-signed media URLs & OWASP Mobile hardening | QA, Security & DevOps<br/>*(Security Engineer)* | **₹ 40,000** |
-| **MOD-08** | **Capacity Building, Bilingual User Manuals & 1-Year Comprehensive SLA Support**<br/>• Illustrated bilingual digital PDF User Guides (Teacher, Block, District, Super Admin in English & Nepali/Hindi)<br/>• In-person Master Trainer onboarding walkthrough at DIET Gangtok<br/>• 12 Months (1 Full Year) of post-launch comprehensive maintenance, server monitoring, bug fixes & technical helpdesk | Training & Support SLA<br/>*(Support Engineering)* | **₹ 40,000** |
-| **TOTAL** | **Fixed-Price Turnkey Software Development & Comprehensive 1-Year SLA Support** | **Total Project Value** | **₹ 5,50,000** |
+| **MOD-01** | **Cross-Platform Mobile Application (Android Google Play & Apple iOS App Store — Nursery, LKG & UKG)**<br/>• Teacher registration, school UDISE & training QR verification<br/>• Grade-tailored (Nursery, LKG & UKG) weekly phonics activity roadmaps<br/>• Interactive Reference Videos with clickable phoneme audio hotspots & slow-mo mouth articulation<br/>• Integrated studio audio player for 44 phonemes & Kuzu Phonics Song<br/>• In-app camera, video recording sandbox (1-3 min), 3-level HPC checklists, anecdotal logs & geotagged portfolio capture<br/>• Native Android (`.AAB`) & Apple iOS (`.IPA`) store-compliant packaging for Google Play Store & Apple App Store | Unified Cross-Platform Core<br/>*(Senior Mobile Engineers)* | **₹ 1,35,000** |
+| **MOD-02** | **Client-Side Video Compression & Media Optimization Engine**<br/>• Embedded FFmpeg mobile transcoding pipeline on device (H.264 / AAC)<br/>• 85% bandwidth reduction algorithms (100MB raw video → 10–15MB)<br/>• Automatic video poster thumbnail generation & audio track normalization | Embedded Media Core<br/>*(Mobile Media Specialist)* | **₹ 50,000** |
+| **MOD-03** | **Offline-First SQLite Caching, Hill-Terrain Delta-Sync & Resumable Protocol**<br/>• Local encrypted SQLite database caching for remote mountain schools<br/>• Chunked resumable video upload protocol over weak 2G/3G/4G networks & conflict-free sync | SQLite / Delta Worker<br/>*(Mobile & DB Engineer)* | **₹ 55,000** |
+| **MOD-04** | **Enterprise Cloud Backend Core API, Multi-Tier RBAC & Database Services**<br/>• High-throughput Node.js REST microservices & PostgreSQL 16 schema with Row-Level Security (RLS)<br/>• 5-tier cascading permission engine (Super Admin → District → Block → School → Teacher)<br/>• Direct Task Assignment API, JWT auth with logout revocation, rate-limiting & audit logging | Containerized Backend<br/>*(Cloud Backend Architect)* | **₹ 95,000** |
+| **MOD-05** | **Multi-Tier Web Administrative Portals & Direct Command Center**<br/>• Super Admin (DIET Gangtok) State Command Portal & Direct Task Allocator<br/>• District Admin, Block Admin (Periodical School Visits & Video Verification) & School Headmaster Portals<br/>• Automated Excel/CSV/PDF progress reports for SCERT & Samagra Shiksha | Responsive Web Portals<br/>*(Full-Stack Web Dev)* | **₹ 80,000** |
+| **MOD-06** | **Integrated Foundation Modules: Holistic Progress Card (HPC) & Numeracy Readiness**<br/>• Automated 360-degree Student Holistic Progress Card (HPC) PDF Generator (NCF-FS 2022)<br/>• Plug-and-Play Foundational Numeracy ('Kuzu Ganit') framework & scaling hooks (Classes 1–3) | Modular DDD Framework<br/>*(Full-Stack Architect)* | **₹ 45,000** |
+| **MOD-07** | **System Testing, OWASP/CERT-In Pre-Audit Security Hardening, DPDP Act Alignment & Store Deployment**<br/>• Real-device testing across Android (9–15+) & iOS devices<br/>• India DPDP Act 2023 compliance & OWASP Top 10 / API / MASVS security hardening<br/>• Google Play Store & Apple App Store release compilation, code signing & SDC / Cloud Docker deployment | QA, Security & DevOps<br/>*(Security Engineer)* | **₹ 45,000** |
+| **MOD-08** | **Capacity Building, Bilingual User Manuals & 1-Year Comprehensive SLA Support (Year 1 Included)**<br/>• Illustrated bilingual digital PDF User Guides (English & Nepali/Hindi)<br/>• In-person Master Trainer onboarding walkthrough at DIET Gangtok<br/>• 12 Months (Year 1) of post-launch comprehensive maintenance, bug fixes & technical helpdesk *(Year 2+ AMC excluded; see Section 7.5)* | Training & Support SLA<br/>*(Support Engineering)* | **₹ 35,000** |
+| **MOD-09** | **Dedicated 1-Year Cloud Hosting, High-Performance Media Vault & Server Management**<br/>• Indian Tier-IV VPS (6–8 vCPU, 16 GB RAM, 100 GB NVMe SSD), 500 GB–1 TB S3 Media Vault, automated offsite backups & 24×7 DevOps *(₹ 0 if hosted on Sikkim SDC / NIC MeghRaj)* | Managed Cloud Infrastructure<br/>*(DevOps Engineer)* | **₹ 50,000** |
+| **SUBTOTAL** | **Core Turnkey Software Development, Store Packaging, 1-Year SLA & 1-Year Hosting (MOD-01 to MOD-09)** | **Core Turnkey Fixed Price** | **₹ 5,90,000** |
+| **MOD-10 (Audit)** | **Third-Party CERT-In Empanelled Security Audit (VAPT) & Safe-to-Host Certification (Higher-Side Provision)**<br/>• Complete Black-Box/Grey-Box VAPT of Web Portals, Cloud REST API, Android (`.AAB`/`.APK`) & Apple iOS (`.IPA`) apps by a CERT-In Empanelled Auditor / STQC<br/>• Level-1 VAPT Audit, Remediation Verification, Level-2 Confirmatory Re-Audit & signed Safe-to-Host Certificate<br/>• Billed at actuals capped up to ₹ 1,75,000 *(waived if DIET Gangtok / Sikkim IT Dept procures audit directly via GeM/SDC)* | CERT-In Empanelled Auditor / STQC | **₹ 1,75,000**<br/>*(Higher-Side Ceiling)* |
+| **GRAND TOTAL** | **Maximum Combined Project Value (Core Turnkey ₹ 5,90,000 + CERT-In Security Audit up to ₹ 1,75,000)**<br/>*Post-Year-1 AMC (Year 2 onwards) is NOT included in this project cost (see Section 7.5).* | **Core + Statutory Audit** | **₹ 7,65,000** |
 
 ### 7.2 Commercial Summary & Budget Realignment
 
 | Commercial Component | Financial Amount (INR ₹) | Notes & Terms |
 | :--- | :---: | :--- |
-| **Total Turnkey Software Development & Modules (MOD-01 to MOD-07)** | **₹ 5,10,000** | Fixed-price contract covering mobile app, cloud backend, web portals, HPC generator & deployment |
-| **Capacity Building, Bilingual Manuals & 1-Year Support SLA (MOD-08)** | **₹ 40,000** | Comprehensive DIET handover, illustrated bilingual manuals & 12-month full maintenance SLA |
-| **TOTAL CONTRACT VALUE (Turnkey Fixed Price)** | **₹ 5,50,000** | **Rupees Five Lakhs Fifty Thousand Only** (Enterprise Statewide Implementation for DIET Gangtok) |
-| **GST Breakdown Option (If inclusive of 18% GST)** | **Base: ₹ 4,66,102<br/>GST: ₹ 83,898** | Total invoice value strictly capped at **₹ 5,50,000** (Rupees Five Lakhs Fifty Thousand All-Inclusive) |
+| **Turnkey Software Engineering, Store Packaging & Core Modules (MOD-01 to MOD-07)** | **₹ 5,05,000** | Fixed-price contract covering Android & iOS mobile apps, cloud backend, web portals, HPC generator, pre-audit OWASP hardening & deployment |
+| **Capacity Building, Bilingual Manuals & Year-1 Support SLA (MOD-08)** | **₹ 35,000** | DIET Gangtok handover, illustrated bilingual manuals & complimentary 12-month Year-1 maintenance SLA |
+| **Dedicated 1-Year Cloud Hosting & Media Vault (MOD-09)** | **₹ 50,000** | 1st-year managed Indian Tier-IV VPS & S3 media storage *(₹ 0 if hosted on Sikkim SDC / MeghRaj)* |
+| **CORE TURNKEY PROJECT COST (MOD-01 to MOD-09)** | **₹ 5,90,000** | **Rupees Five Lakhs Ninety Thousand Only** *(All-Inclusive: Base ₹ 5,00,000 + 18% GST ₹ 90,000)* |
+| **Third-Party CERT-In Security Audit & Safe-to-Host Certificate (MOD-10)** | **₹ 1,75,000**<br/>*(Higher-Side Ceiling)* | Full Web + API + Android + iOS VAPT & Level-2 Re-Audit *(Base ₹ 1,48,305 + 18% GST ₹ 26,695; billed on actuals up to ₹ 1,75,000 or ₹ 0 if procured directly by Dept)* |
+| **GRAND TOTAL MAXIMUM CONTRACT VALUE** | **₹ 7,65,000** | **Rupees Seven Lakhs Sixty-Five Thousand Only** *(Base ₹ 6,48,305 + 18% GST ₹ 1,16,695; EXCLUDES Post-Year-1 AMC)* |
 
-### 7.3 Zero-Cost Government Cloud & Economical Hosting Options
-
-To protect project finances, cloud infrastructure can be hosted at zero recurring cost through official state government channels, or on ultra-low-cost managed Linux VPS:
+### 7.3 Zero-Cost Government Cloud & Dedicated Hosting Infrastructure
 
 | Hosting Strategy | Platform & Sizing | Monthly Outlay | Annual Cost & Rationale |
-| :--- | :--- | :---: | :---: |
-| **Option A: Govt Cloud (Recommended)** | Sikkim State Data Centre (SDC) / NIC / MeghRaj (GI Cloud) | **₹ 0 / month** | **FREE**: Official government IT infrastructure for state education projects |
-| **Option B: Economical Cloud VPS** | Linux VPS (4 vCPU, 8GB RAM, 100GB SSD) on Hostinger / Lightsail | **₹ 1,200 / month** | **₹ 14,400 / year**: Highly cost-effective commercial hosting tier |
-| **Media Storage (Video / Audio)** | Object Storage / MinIO with automated local retention policies | **₹ 500 / month** | **₹ 6,000 / year**: Scalable media storage for compressed classroom videos |
+| :--- | :--- | :---: | :--- |
+| **Option A: Govt Cloud (Zero Recurring Cost)** | Sikkim State Data Centre (SDC) / NIC / MeghRaj (GI Cloud) | **₹ 0 / month** | **FREE**: Official government IT infrastructure for state education projects *(₹ 50,000 MOD-09 fee waived)* |
+| **Option B: Managed Dedicated Cloud VPS (Included in MOD-09 for Year 1)** | Indian Tier-IV Linux VPS (6–8 vCPU, 16 GB RAM, 100 GB NVMe SSD) + 500 GB–1 TB S3 Media Vault + Backups + 24×7 DevOps | **~₹ 4,167 / month** | **₹ 50,000 / year**: Included in Year-1 Core Turnkey cost (MOD-09); optional renewal from Year 2 onwards |
 
-### 7.4 Milestone-Linked Payment Schedule (Aligned with ₹ 5.50 Lakhs)
+### 7.4 Milestone-Linked Payment Schedule (₹ 5.90 Lakhs Core Turnkey + CERT-In Audit)
 
 | Milestone | Project Deliverable & Verification Trigger | Payment % | Amount (INR ₹) |
 | :--- | :--- | :---: | :---: |
-| **Milestone 1** | Signing of Agreement, Inception Report, UI/UX Wireframes & Architecture Freeze | 20 % | ₹ 1,10,000 |
-| **Milestone 2** | Core Backend Architecture, PostgreSQL Schema, 4-Tier RBAC & Direct Task APIs | 25 % | ₹ 1,37,500 |
-| **Milestone 3** | Mobile App Feature Complete (LKG/UKG Phonics Audio, Video Camera, Interactive Reference Videos & Offline Engine) | 25 % | ₹ 1,37,500 |
-| **Milestone 4** | Web Administrative Portals (DIET Gangtok State Command Center, 6 District Dashboards & Block Video Verification Panel) + HPC Report Generator | 15 % | ₹ 82,500 |
-| **Milestone 5** | Security Hardening, VAPT Compliance, Master Trainer Capacity Building, Bilingual Manuals, Statewide Production Go-Live & Final Handover | 15 % | ₹ 82,500 |
-| **TOTAL** | **Full Turnkey Contract Settlement across 5 Defined Milestones** | **100 %** | **₹ 5,50,000** |
+| **Milestone 1** | Signing of Agreement, Inception Report, UI/UX Wireframes & Architecture Freeze | 20 % | ₹ 1,18,000 |
+| **Milestone 2** | Core Backend Architecture, PostgreSQL Schema, 5-Tier RBAC & Direct Task APIs | 20 % | ₹ 1,18,000 |
+| **Milestone 3** | Mobile App Feature Complete (Nursery, LKG & UKG Phonics Audio, Video Compression, Offline Engine, Android & Apple iOS Store Packaging) | 25 % | ₹ 1,47,500 |
+| **Milestone 4** | Web Administrative Portals (DIET Gangtok State Command Center, 6 District Dashboards & Block Video Verification Panel) + HPC Report Generator | 15 % | ₹ 88,500 |
+| **Milestone 5** | Pre-Audit Security Hardening, Master Trainer Capacity Building, Bilingual Manuals, Play Store / App Store Submission, Statewide Production Go-Live & Final Handover | 20 % | ₹ 1,18,000 |
+| **CORE SUBTOTAL** | **Core Turnkey Contract Settlement across 5 Defined Milestones (Includes Year-1 SLA & Year-1 Hosting)** | **100 %** | **₹ 5,90,000** |
+| **Milestone 6 (Audit)** | Third-Party CERT-In Empanelled Security Audit (Web + API + Android + iOS), Confirmatory Re-Audit & Signed Safe-to-Host Certificate *(payable only if procured through vendor)* | Actuals (Capped) | **Up to ₹ 1,75,000** |
+| **GRAND TOTAL** | **Maximum Combined Contract Value (Excludes Post-Year-1 AMC)** | **All-Incl.** | **₹ 7,65,000** |
+
+### 7.5 Post-1-Year Annual Maintenance Contract (AMC) & Recurring Charges (Year 2 Onwards — Excluded from Present Project Cost)
+
+> **IMPORTANT COMMERCIAL EXCLUSION:** Complimentary comprehensive SLA support (MOD-08) and 1st-year managed cloud hosting (MOD-09) cover **Year 1 (12 months post-Go-Live)** only. All recurring operations from **Year 2 onwards** are **NOT included** in the present ₹ 5,90,000 + Security Audit turnkey project cost and will be governed by a separate Post-Year-1 AMC agreement:
+
+| Post-Year-1 Recurring Component | Scope of Work & Governance Terms (Applicable from Year 2 Onwards) | Annual Fee (INR ₹) |
+| :--- | :--- | :---: |
+| **1. Post-Warranty Software AMC (Year 2 Onwards)** | Standard Govt SLA (20% of ₹ 5.90L core turnkey cost): 24×7 uptime & PostgreSQL DB monitoring, automated backup audits, bug fixes, OS/library security patches, mandatory annual Google Play Store (Android Target SDK) & Apple App Store (iOS SDK) compliance updates, and technical helpdesk for DIET, District, Block, School & Teacher users | **₹ 1,18,000 / year**<br/>*(+ 18% GST)* |
+| **2. Dedicated Cloud Hosting & Media Vault Renewal (Year 2+)** | Renewal of Indian Tier-IV VPS, 500 GB–1 TB S3 video storage vault, bandwidth & daily backups *(₹ 0 / year if hosted on Sikkim SDC / NIC / MeghRaj)* | **₹ 50,000 / year**<br/>*(₹ 0 on Govt SDC)* |
+| **3. Annual CERT-In Security Re-Audit Renewal (Year 2+, If Mandated)** | Periodic Safe-to-Host security re-audit by a CERT-In empanelled auditor, applicable only if required annually by Sikkim SDC / NIC or after major releases | **₹ 90,000 – ₹ 1,20,000 / year**<br/>*(At Actuals)* |
+| **4. Official App Store Developer Accounts (Pass-Through / Direct)** | Google Play Console Organization Account (\$25 one-time) & Apple Developer Program (\$99/year; eligible for Apple Government/Education fee waiver if registered directly by DIET Gangtok / Govt. of Sikkim) | **At Actuals / Direct by Dept** |
 
 ---
 

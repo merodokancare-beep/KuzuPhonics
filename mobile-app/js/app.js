@@ -1153,8 +1153,6 @@ const App = {
       }
     } else {
       alert(res.message || 'Registration failed. Please check all required fields.');
-    } else {
-      alert(res.message || 'Teacher registration failed.');
     }
   },
 
