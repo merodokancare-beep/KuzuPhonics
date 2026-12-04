@@ -41,6 +41,24 @@ const MonitoringUI = {
   // ============================================================================
   // 1. MASTER USER (DIET LEVEL) — STATE IMPLEMENTATION DASHBOARD (33 BLOCKS)
   // ============================================================================
+  onStateDashboardFilterChange(changedField = '') {
+    const resetEl = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = 'all';
+    };
+    if (changedField === 'diet') {
+      resetEl('sdFilterDistrict');
+      resetEl('sdFilterBlock');
+      resetEl('sdFilterSchool');
+    } else if (changedField === 'district') {
+      resetEl('sdFilterBlock');
+      resetEl('sdFilterSchool');
+    } else if (changedField === 'block') {
+      resetEl('sdFilterSchool');
+    }
+    this.loadMasterStateDashboard();
+  },
+
   async loadMasterStateDashboard() {
     const filters = {
       diet: document.getElementById('sdFilterDiet')?.value || 'all',
@@ -54,27 +72,35 @@ const MonitoringUI = {
     const data = await ApiService.getStateMonitoringDashboard(filters);
     if (!data || !data.success) return;
     this._stateDashboardCache = data;
+    const applied = data.appliedFilters || filters;
 
-    // Populate the 6 filter dropdowns once (preserving selected values)
-    const populateSelect = (id, items, defaultLabel, valueKey, textKey) => {
+    // Populate the 6 cascading filter dropdowns with authoritative filtered options
+    const populateSelect = (id, items, defaultLabel, valueKey, textKey, targetValue) => {
       const el = document.getElementById(id);
       if (!el) return;
-      const prev = el.value || 'all';
-      el.innerHTML = `<option value="all">${defaultLabel}</option>` + items.map(it => {
+      const desired = targetValue ?? el.value ?? 'all';
+      el.innerHTML = `<option value="all">${defaultLabel}</option>` + (items || []).map(it => {
         const val = typeof it === 'string' ? it : it[valueKey];
         const lbl = typeof it === 'string' ? it : it[textKey];
         return `<option value="${this._esc(val)}">${this._esc(lbl)}</option>`;
       }).join('');
-      if ([...el.options].some(o => o.value === prev)) el.value = prev;
+      if ([...el.options].some(o => o.value === String(desired))) {
+        el.value = String(desired);
+      } else {
+        el.value = 'all';
+      }
     };
 
     if (data.filters) {
-      populateSelect('sdFilterDiet', data.filters.diets, 'All DIETs (Statewide)');
-      populateSelect('sdFilterDistrict', data.filters.districts, 'All 6 Districts', 'id', 'name');
-      populateSelect('sdFilterBlock', data.filters.blocks, 'All 33 Blocks', 'id', 'name');
-      populateSelect('sdFilterSchool', data.filters.schools, 'All Schools', 'id', 'name');
-      populateSelect('sdFilterGrade', data.filters.grades, 'All Grades (Nursery/LKG/UKG)');
-      populateSelect('sdFilterMonth', data.filters.months, 'All Months');
+      const distCount = (data.filters.districts || []).length;
+      const blkCount = (data.filters.blocks || []).length;
+      const schCount = (data.filters.schools || []).length;
+      populateSelect('sdFilterDiet', data.filters.diets, 'All DIETs (Statewide)', null, null, applied.diet);
+      populateSelect('sdFilterDistrict', data.filters.districts, `All ${distCount} District${distCount === 1 ? '' : 's'}`, 'id', 'name', applied.district_id);
+      populateSelect('sdFilterBlock', data.filters.blocks, `All ${blkCount} Block${blkCount === 1 ? '' : 's'}`, 'id', 'name', applied.block_id);
+      populateSelect('sdFilterSchool', data.filters.schools, `All ${schCount} School${schCount === 1 ? '' : 's'}`, 'id', 'name', applied.school_id);
+      populateSelect('sdFilterGrade', data.filters.grades, 'All Grades (Nursery/LKG/UKG)', null, null, applied.grade);
+      populateSelect('sdFilterMonth', data.filters.months, 'All Months', null, null, applied.month);
     }
 
     // Update top 4 headline KPIs
@@ -308,25 +334,42 @@ const MonitoringUI = {
   // ============================================================================
   // 3. TEACHER — MY ACTIVITY CALENDAR (WEEKLY 5-ACTIVITY CHECKLIST & CHALLENGES)
   // ============================================================================
-  async loadTeacherActivityCalendar() {
+  async loadTeacherActivityCalendar(fromFilterChange = false) {
     const gradeEl = document.getElementById('teacherCalGrade');
-    if (gradeEl && this.currentUser?.assigned_grade && this.currentUser.assigned_grade !== 'NONE') {
+    if (!fromFilterChange && gradeEl && this.currentUser?.assigned_grade && this.currentUser.assigned_grade !== 'NONE') {
       gradeEl.value = this.currentUser.assigned_grade;
     }
     const data = await ApiService.getTeacherCalendar();
     const monthVal = document.getElementById('teacherCalMonth')?.value || 'December 2026';
     const weekVal = document.getElementById('teacherCalWeek')?.value || 'Week 1';
-    const gradeVal = document.getElementById('teacherCalGrade')?.value || 'LKG';
+    const gradeVal = (document.getElementById('teacherCalGrade')?.value || 'LKG').toUpperCase();
 
-    const match = (data.checklists || []).find(c => c.month === monthVal && c.week_label === weekVal && c.grade === gradeVal) || (data.checklists || [])[0];
+    const chEl = document.getElementById('teacherCalChallenges');
+    const supEl = document.getElementById('teacherCalSupport');
+    const monChk = document.getElementById('teacherCalMonthlyDone');
+
+    const match = (data.checklists || []).find(
+      c => c.month === monthVal && c.week_label === weekVal && String(c.grade || '').toUpperCase() === gradeVal
+    );
     if (match && Array.isArray(match.activities) && match.activities.length) {
       this._teacherWeeklyDraft = match.activities.map(a => ({ ...a }));
-      const chEl = document.getElementById('teacherCalChallenges');
-      const supEl = document.getElementById('teacherCalSupport');
-      const monChk = document.getElementById('teacherCalMonthlyDone');
       if (chEl) chEl.value = match.challenges || '';
       if (supEl) supEl.value = match.support_required || '';
       if (monChk) monChk.checked = Boolean(match.monthly_completed);
+    } else {
+      const defaults = Array.isArray(data.defaultActivities) && data.defaultActivities.length
+        ? data.defaultActivities
+        : [
+            { key: 'listening', label: 'Listening and sound discrimination', status: 'PENDING' },
+            { key: 'rhyming', label: 'Rhyming activities', status: 'PENDING' },
+            { key: 'letter_sound', label: 'Letter sound activities', status: 'PENDING' },
+            { key: 'blending', label: 'Blending and segmenting', status: 'PENDING' },
+            { key: 'revision', label: 'Revision through games and activities', status: 'PENDING' }
+          ];
+      this._teacherWeeklyDraft = defaults.map(a => ({ ...a, status: 'PENDING' }));
+      if (chEl) chEl.value = '';
+      if (supEl) supEl.value = '';
+      if (monChk) monChk.checked = false;
     }
     this.renderTeacherWeeklyActivities();
 

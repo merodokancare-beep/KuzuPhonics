@@ -37,22 +37,55 @@ async function getStateDashboard(req, res) {
   const { diet, district_id, block_id, school_id, grade, month } = req.query;
 
   // Enforce strict role-based jurisdiction scope (District Admin kept fully intact!)
-  const scopedDistrictId = user.role === 'DISTRICT_ADMIN'
+  const scopedDiet = diet && diet !== 'all' ? String(diet).trim() : null;
+
+  let scopedDistrictId = user.role === 'DISTRICT_ADMIN'
     ? Number(user.district_id)
     : (user.role === 'BLOCK_ADMIN' ? Number(user.district_id) : (district_id && district_id !== 'all' ? Number(district_id) : null));
 
-  const scopedBlockId = user.role === 'BLOCK_ADMIN'
+  let scopedBlockId = user.role === 'BLOCK_ADMIN'
     ? Number(user.block_id)
     : (block_id && block_id !== 'all' ? Number(block_id) : null);
 
-  const scopedSchoolId = school_id && school_id !== 'all' ? Number(school_id) : null;
+  let scopedSchoolId = school_id && school_id !== 'all' ? Number(school_id) : null;
   const scopedGrade = grade && grade !== 'all' ? String(grade).toUpperCase() : null;
-  const scopedDiet = diet && diet !== 'all' ? String(diet).trim() : null;
   const scopedMonth = month && month !== 'all' ? String(month).trim() : null;
 
-  let districts = memoryStore.districts || [];
-  let blocks = memoryStore.blocks || [];
-  let schools = memoryStore.schools || [];
+  const allDistricts = memoryStore.districts || [];
+  const allBlocks = memoryStore.blocks || [];
+  const allSchools = memoryStore.schools || [];
+
+  // Auto-validate cascading hierarchy so stale child selections never produce misleading empty results
+  const availDistricts = scopedDiet
+    ? allDistricts.filter(d => (d.diet_name || 'DIET Gangtok') === scopedDiet)
+    : allDistricts;
+  if (scopedDistrictId && user.role === 'SUPER_ADMIN' && !availDistricts.some(d => Number(d.id) === scopedDistrictId)) {
+    scopedDistrictId = null;
+  }
+
+  const availDistrictIds = new Set(availDistricts.map(d => Number(d.id)));
+  const availBlocks = allBlocks.filter(b => {
+    if (!availDistrictIds.has(Number(b.district_id))) return false;
+    if (scopedDistrictId && Number(b.district_id) !== scopedDistrictId) return false;
+    return true;
+  });
+  if (scopedBlockId && user.role !== 'BLOCK_ADMIN' && !availBlocks.some(b => Number(b.id) === scopedBlockId)) {
+    scopedBlockId = null;
+  }
+
+  const availBlockIds = new Set(availBlocks.map(b => Number(b.id)));
+  const availSchools = allSchools.filter(s => {
+    if (!availBlockIds.has(Number(s.block_id))) return false;
+    if (scopedBlockId && Number(s.block_id) !== scopedBlockId) return false;
+    return true;
+  });
+  if (scopedSchoolId && !availSchools.some(s => Number(s.id) === scopedSchoolId)) {
+    scopedSchoolId = null;
+  }
+
+  let districts = allDistricts;
+  let blocks = allBlocks;
+  let schools = allSchools;
   let teachers = (memoryStore.users || []).filter(u => u.role === 'TEACHER');
   let visits = memoryStore.school_visits || [];
   let submissions = memoryStore.submissions || [];
@@ -102,6 +135,11 @@ async function getStateDashboard(req, res) {
 
   if (scopedSchoolId) {
     schools = schools.filter(s => Number(s.id) === scopedSchoolId);
+    const selectedSchoolObj = schools[0];
+    if (selectedSchoolObj) {
+      blocks = blocks.filter(b => Number(b.id) === Number(selectedSchoolObj.block_id));
+      blockReports = blockReports.filter(r => Number(r.block_id) === Number(selectedSchoolObj.block_id));
+    }
     teachers = teachers.filter(t => Number(t.school_id) === scopedSchoolId);
     visits = visits.filter(v => Number(v.school_id) === scopedSchoolId);
     submissions = submissions.filter(s => Number(s.school_id) === scopedSchoolId);
@@ -246,11 +284,19 @@ async function getStateDashboard(req, res) {
     challenges,
     teacherChecklists: checklists,
     pendingReminders,
+    appliedFilters: {
+      diet: scopedDiet || 'all',
+      district_id: scopedDistrictId ? String(scopedDistrictId) : 'all',
+      block_id: scopedBlockId ? String(scopedBlockId) : 'all',
+      school_id: scopedSchoolId ? String(scopedSchoolId) : 'all',
+      grade: scopedGrade || 'all',
+      month: scopedMonth || 'all'
+    },
     filters: {
       diets: ['DIET Gangtok', 'DIET Namchi', 'DIET Gyalshing'],
-      districts: (memoryStore.districts || []).map(d => ({ id: d.id, name: d.name, diet_name: d.diet_name || 'DIET Gangtok' })),
-      blocks: (memoryStore.blocks || []).map(b => ({ id: b.id, name: b.name, district_id: b.district_id, diet_name: b.diet_name || 'DIET Gangtok' })),
-      schools: (memoryStore.schools || []).map(s => ({ id: s.id, name: s.name, block_id: s.block_id, district_id: s.district_id, udise_code: s.udise_code })),
+      districts: availDistricts.map(d => ({ id: d.id, name: d.name, diet_name: d.diet_name || 'DIET Gangtok' })),
+      blocks: availBlocks.map(b => ({ id: b.id, name: b.name, district_id: b.district_id, diet_name: b.diet_name || 'DIET Gangtok' })),
+      schools: availSchools.map(s => ({ id: s.id, name: s.name, block_id: s.block_id, district_id: s.district_id, udise_code: s.udise_code })),
       grades: ['NURSERY', 'LKG', 'UKG'],
       months: ['July 2026', 'August 2026', 'September 2026', 'October 2026', 'November 2026', 'December 2026', 'January 2027', 'February 2027', 'March 2027']
     }

@@ -1,22 +1,22 @@
 const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
 
-// Helper to enrich visit records with district, block, and school names
+// Helper to enrich visit records with canonical district, block, and school names
 function enrichVisit(v) {
   const school = (memoryStore.schools || []).find(s => Number(s.id) === Number(v.school_id));
-  const blockId = v.block_id || school?.block_id;
-  const districtId = v.district_id || school?.district_id;
+  const blockId = school?.block_id || v.block_id;
+  const districtId = school?.district_id || v.district_id;
   const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(blockId));
   const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(districtId));
 
   return {
     ...v,
-    school_id: v.school_id || school?.id,
-    school_name: v.school_name || school?.name || 'Primary School',
-    school_udise: v.school_udise || school?.udise_code || '',
+    school_id: school?.id || v.school_id,
+    school_name: school?.name || v.school_name || 'Primary School',
+    school_udise: school?.udise_code || v.school_udise || '',
     block_id: blockId,
-    block_name: v.block_name || block?.name || (blockId ? `Block #${blockId}` : 'Block'),
+    block_name: block?.name || v.block_name || (blockId ? `Block #${blockId}` : 'Block'),
     district_id: districtId,
-    district_name: v.district_name || district?.name || (districtId ? `District #${districtId}` : 'District'),
+    district_name: district?.name || v.district_name || (districtId ? `District #${districtId}` : 'District'),
     block_admin_name: v.block_admin_name || 'Block Resource Coordinator',
     photos: Array.isArray(v.photos) ? v.photos : []
   };
@@ -34,6 +34,9 @@ async function getVisits(req, res) {
     visits = visits.filter(v => Number(v.block_id) === Number(user.block_id));
   } else if (user.role === 'DISTRICT_ADMIN') {
     visits = visits.filter(v => Number(v.district_id) === Number(user.district_id));
+    if (req.query.block_id && req.query.block_id !== 'all') {
+      visits = visits.filter(v => Number(v.block_id) === Number(req.query.block_id));
+    }
   } else if (user.role === 'SCHOOL_USER' || user.role === 'SCHOOL_ADMIN') {
     visits = visits.filter(v => Number(v.school_id) === Number(user.school_id));
   } else if (user.role === 'SUPER_ADMIN') {
@@ -43,6 +46,10 @@ async function getVisits(req, res) {
     if (req.query.block_id && req.query.block_id !== 'all') {
       visits = visits.filter(v => Number(v.block_id) === Number(req.query.block_id));
     }
+  }
+  if (req.query.status && req.query.status !== 'all') {
+    const targetStatus = String(req.query.status).toUpperCase();
+    visits = visits.filter(v => String(v.monthly_activity_status || '').toUpperCase() === targetStatus);
   }
 
   // Enrich with names

@@ -957,15 +957,14 @@ const App = {
       }
     }
 
-    // 3. Populate School Select from School Master (filtered by selected Block, or District fallback)
+    // 3. Populate School Select from School Master (strictly filtered by selected Block)
     if (schoolSel && distSel) {
       const activeDistId = distSel.value;
       const activeBlkId = blockSel?.value;
       const blkObj = blocks.find(b => String(b.id) === String(activeBlkId));
-      let matchingSchools = schools.filter(s => String(s.block_id) === String(activeBlkId));
-      if (matchingSchools.length === 0) {
-        matchingSchools = schools.filter(s => String(s.district_id) === String(activeDistId));
-      }
+      const matchingSchools = activeBlkId
+        ? schools.filter(s => String(s.block_id) === String(activeBlkId))
+        : schools.filter(s => String(s.district_id) === String(activeDistId));
       const targetUdise = selectedSchoolUdise || (matchingSchools.some(s => String(s.udise_code) === String(schoolSel.value)) ? schoolSel.value : matchingSchools[0]?.udise_code);
 
       if (matchingSchools.length > 0) {
@@ -974,7 +973,7 @@ const App = {
           return `<option value="${s.udise_code}" data-id="${s.id}" data-dist="${s.district_id}" data-block="${s.block_id}" data-school="${s.name}" ${String(s.udise_code) === String(targetUdise) ? 'selected' : ''}>${s.udise_code} - ${s.name} (${sBlk?.name || blkObj?.name || 'School Master'})</option>`;
         }).join('');
       } else {
-        schoolSel.innerHTML = `<option value="" data-dist="${activeDistId}" data-block="${activeBlkId || ''}" data-school="Unassigned School">-- No Schools in Selected Block Master --</option>`;
+        schoolSel.innerHTML = `<option value="" data-dist="${activeDistId}" data-block="${activeBlkId || ''}" data-school="Unassigned School">-- No Schools in ${blkObj?.name || 'Selected Block'} Yet --</option>`;
       }
     }
 
@@ -2962,6 +2961,7 @@ const App = {
       ]);
       this.cachedDistrictVisits = visitsRes.visits || [];
       this.cachedDistrictSchoolStatus = statusRes.schools || [];
+      this.cachedDistrictBlocks = blocks || [];
 
       // Update Module Cart 4 metrics
       const coverageEl = document.getElementById('distCartVisitsCoverage');
@@ -2969,17 +2969,18 @@ const App = {
       const pillEl = document.getElementById('distCartVisitsPill');
       if (pillEl) pillEl.textContent = `${this.cachedDistrictVisits.length} Visits Live`;
 
-      // Update badge
-      const badge = document.getElementById('districtVisitsSummaryBadge');
-      if (badge) {
-        badge.textContent = `${this.cachedDistrictVisits.length} Visits Logged • ${statusRes.visitedSchools || 0}/${statusRes.totalSchools || 0} Schools Visited`;
-      }
-
-      // Populate Block filter dropdown
+      // Populate Block filter dropdown with per-block visit counts (preserving current selection)
       const blkFilter = document.getElementById('districtVisitBlockFilter');
       if (blkFilter) {
-        const blkOptions = blocks.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
-        blkFilter.innerHTML = `<option value="all">All Blocks in District</option>${blkOptions}`;
+        const prevVal = blkFilter.value || 'all';
+        const blkOptions = blocks.map(b => {
+          const cnt = this.cachedDistrictVisits.filter(v => Number(v.block_id) === Number(b.id)).length;
+          return `<option value="${b.id}">${b.name} (${cnt})</option>`;
+        }).join('');
+        blkFilter.innerHTML = `<option value="all">All Blocks in District (${this.cachedDistrictVisits.length})</option>${blkOptions}`;
+        if ([...blkFilter.options].some(o => o.value === prevVal)) {
+          blkFilter.value = prevVal;
+        }
       }
 
       this.renderDistrictVisits();
@@ -3015,16 +3016,39 @@ const App = {
       filtered = filtered.filter(v => Number(v.block_id) === Number(blkFilter));
     }
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(v => (v.monthly_activity_status || '').toUpperCase() === statusFilter);
+      filtered = filtered.filter(v => {
+        const st = (v.monthly_activity_status || '').toUpperCase();
+        if (statusFilter === 'NEEDS_SUPPORT') {
+          return st === 'NEEDS_SUPPORT' || st === 'DELAYED' || st === 'PENDING';
+        }
+        return st === statusFilter;
+      });
     }
     if (search) {
       filtered = filtered.filter(v =>
         (v.school_name || '').toLowerCase().includes(search) ||
+        (v.school_udise || '').toLowerCase().includes(search) ||
         (v.block_admin_name || '').toLowerCase().includes(search) ||
         (v.block_name || '').toLowerCase().includes(search) ||
         (v.findings_experience || '').toLowerCase().includes(search) ||
         (v.visit_date || '').toLowerCase().includes(search)
       );
+    }
+
+    // Dynamically update top-right summary badge to match the active block/status/search filter
+    const badge = document.getElementById('districtVisitsSummaryBadge');
+    if (badge) {
+      const scopedSchoolStatus = blkFilter === 'all'
+        ? (this.cachedDistrictSchoolStatus || [])
+        : (this.cachedDistrictSchoolStatus || []).filter(s => Number(s.blockId) === Number(blkFilter));
+      const filteredVisitedSchoolIds = new Set(filtered.map(v => Number(v.school_id)).filter(Boolean));
+      const totalSchoolsInScope = scopedSchoolStatus.length;
+      const visitedInScope = totalSchoolsInScope
+        ? scopedSchoolStatus.filter(s => filteredVisitedSchoolIds.has(Number(s.schoolId))).length
+        : filteredVisitedSchoolIds.size;
+      const blkObj = blkFilter !== 'all' ? (this.cachedDistrictBlocks || []).find(b => Number(b.id) === Number(blkFilter)) : null;
+      const scopeSuffix = blkObj ? ` • ${blkObj.name}` : '';
+      badge.textContent = `${filtered.length} Visit${filtered.length === 1 ? '' : 's'} Shown • ${visitedInScope}/${totalSchoolsInScope} Schools Visited${scopeSuffix}`;
     }
 
     if (filtered.length === 0) {
@@ -3494,26 +3518,39 @@ const App = {
     this.renderSuperAdminPriorityQueue();
   },
 
-  populateSuperAdminVisitBlockDropdown() {
+  populateSuperAdminVisitBlockDropdown(preserveSelection = true) {
     const distFilter = document.getElementById('superAdminVisitDistrictFilter')?.value || 'all';
     const blkFilter = document.getElementById('superAdminVisitBlockFilter');
     if (!blkFilter) return;
+
+    const prevBlkVal = preserveSelection ? (blkFilter.value || 'all') : 'all';
 
     let availableBlocks = this.cachedBlocks || [];
     if (distFilter !== 'all') {
       availableBlocks = availableBlocks.filter(b => Number(b.district_id) === Number(distFilter));
     }
 
+    const totalInDist = distFilter === 'all'
+      ? (this.cachedSuperAdminVisits || []).length
+      : (this.cachedSuperAdminVisits || []).filter(v => Number(v.district_id) === Number(distFilter)).length;
+
     const blkOptions = availableBlocks.map(b => {
       const count = (this.cachedSuperAdminVisits || []).filter(v => Number(v.block_id) === Number(b.id)).length;
       return `<option value="${b.id}">${b.name} (${count})</option>`;
     }).join('');
 
-    blkFilter.innerHTML = `<option value="all">All Blocks${distFilter !== 'all' ? ' in District' : ''}</option>${blkOptions}`;
+    blkFilter.innerHTML = `<option value="all">All Blocks${distFilter !== 'all' ? ' in District' : ''} (${totalInDist})</option>${blkOptions}`;
+    if (preserveSelection && [...blkFilter.options].some(o => o.value === prevBlkVal)) {
+      blkFilter.value = prevBlkVal;
+    } else {
+      blkFilter.value = 'all';
+    }
   },
 
-  handleSuperAdminVisitFilterChange() {
-    this.populateSuperAdminVisitBlockDropdown();
+  handleSuperAdminVisitFilterChange(source = 'search') {
+    if (source === 'district') {
+      this.populateSuperAdminVisitBlockDropdown(false);
+    }
     this.renderSuperAdminVisits();
   },
 
@@ -3526,7 +3563,7 @@ const App = {
     if (blkFilter) blkFilter.value = 'all';
     if (statusFilter) statusFilter.value = 'all';
     if (searchInput) searchInput.value = '';
-    this.populateSuperAdminVisitBlockDropdown();
+    this.populateSuperAdminVisitBlockDropdown(false);
     this.renderSuperAdminVisits();
   },
 
@@ -3548,11 +3585,18 @@ const App = {
       filtered = filtered.filter(v => Number(v.block_id) === Number(blkFilter));
     }
     if (statusFilter !== 'all') {
-      filtered = filtered.filter(v => (v.monthly_activity_status || '').toUpperCase() === statusFilter);
+      filtered = filtered.filter(v => {
+        const st = (v.monthly_activity_status || '').toUpperCase();
+        if (statusFilter === 'NEEDS_SUPPORT') {
+          return st === 'NEEDS_SUPPORT' || st === 'DELAYED' || st === 'PENDING';
+        }
+        return st === statusFilter;
+      });
     }
     if (search) {
       filtered = filtered.filter(v =>
         (v.school_name || '').toLowerCase().includes(search) ||
+        (v.school_udise || '').toLowerCase().includes(search) ||
         (v.block_admin_name || '').toLowerCase().includes(search) ||
         (v.block_name || '').toLowerCase().includes(search) ||
         (v.district_name || '').toLowerCase().includes(search) ||
@@ -3561,9 +3605,16 @@ const App = {
       );
     }
 
+    const superAdminVisitsCountPill = document.getElementById('superAdminVisitsCountPill');
+    if (superAdminVisitsCountPill) {
+      superAdminVisitsCountPill.textContent = `${filtered.length} / ${this.cachedSuperAdminVisits.length} Field Visits Shown`;
+    }
+
     if (summaryEl) {
-      const distName = distFilter === 'all' ? 'All 6 Districts' : (this.cachedDistricts.find(d => Number(d.id) === Number(distFilter))?.name || 'District');
-      summaryEl.innerHTML = `<span>Showing <strong>${filtered.length}</strong> of <strong>${this.cachedSuperAdminVisits.length}</strong> field inspection visits across Sikkim • Scope: <strong style="color:#34D399;">${distName}</strong></span>`;
+      const distName = distFilter === 'all' ? 'All 6 Districts' : ((this.cachedDistricts || []).find(d => Number(d.id) === Number(distFilter))?.name || 'District');
+      const blkName = blkFilter === 'all' ? 'All Blocks' : ((this.cachedBlocks || []).find(b => Number(b.id) === Number(blkFilter))?.name || 'Block');
+      const statusLabel = statusFilter === 'all' ? '' : ` • Status: ${statusFilter}`;
+      summaryEl.innerHTML = `<span>Showing <strong>${filtered.length}</strong> of <strong>${this.cachedSuperAdminVisits.length}</strong> field inspection visits across Sikkim • Scope: <strong style="color:#34D399;">${distName} ➔ ${blkName}${statusLabel}</strong></span>`;
     }
 
     if (filtered.length === 0) {
@@ -4624,9 +4675,15 @@ const App = {
     // ==========================================================================
     if (tab === 'USERS') {
       const ed = this.editingMasterItem || {};
+      const initDistId = ed.district_id || '';
+      const filteredUserBlocks = initDistId ? blocks.filter(b => Number(b.district_id) === Number(initDistId)) : blocks;
+      const initBlkId = ed.block_id || '';
+      const filteredUserSchools = initBlkId
+        ? schools.filter(s => Number(s.block_id) === Number(initBlkId))
+        : (initDistId ? schools.filter(s => Number(s.district_id) === Number(initDistId)) : schools);
       const distOpts = `<option value="">-- State Apex / All Districts --</option>` + districts.map(d => `<option value="${d.id}" ${Number(ed.district_id) === Number(d.id) ? 'selected' : ''}>${d.name} (${d.code})</option>`).join('');
-      const blkOpts = `<option value="">-- No Specific Block --</option>` + blocks.map(b => `<option value="${b.id}" ${Number(ed.block_id) === Number(b.id) ? 'selected' : ''}>${b.name} (${b.code})</option>`).join('');
-      const schOpts = `<option value="">-- No Specific School --</option>` + schools.map(s => `<option value="${s.id}" ${Number(ed.school_id) === Number(s.id) ? 'selected' : ''}>${s.name} (UDISE: ${s.udise_code})</option>`).join('');
+      const blkOpts = `<option value="">-- No Specific Block --</option>` + filteredUserBlocks.map(b => `<option value="${b.id}" ${Number(ed.block_id) === Number(b.id) ? 'selected' : ''}>${b.name} (${b.code})</option>`).join('');
+      const schOpts = `<option value="">-- No Specific School --</option>` + filteredUserSchools.map(s => `<option value="${s.id}" ${Number(ed.school_id) === Number(s.id) ? 'selected' : ''}>${s.name} (UDISE: ${s.udise_code})</option>`).join('');
       const clsOpts = `<option value="NONE">NONE (Admin Role)</option>` + classes.map(c => `<option value="${c.code}" ${ed.assigned_grade === c.code ? 'selected' : ''}>${c.code} — ${c.name}</option>`).join('');
 
       container.innerHTML = `
@@ -4641,6 +4698,7 @@ const App = {
             <input id="mUserPhone" class="form-textarea" style="height:36px;" placeholder="10-Digit Mobile *" value="${ed.phone || ''}">
             <select id="mUserRole" class="form-textarea" style="height:36px;">
               <option value="TEACHER" ${ed.role === 'TEACHER' ? 'selected' : ''}>Role: TEACHER</option>
+              <option value="SCHOOL_USER" ${ed.role === 'SCHOOL_USER' ? 'selected' : ''}>Role: SCHOOL_USER (Head)</option>
               <option value="BLOCK_ADMIN" ${ed.role === 'BLOCK_ADMIN' ? 'selected' : ''}>Role: BLOCK_ADMIN (BRCC)</option>
               <option value="DISTRICT_ADMIN" ${ed.role === 'DISTRICT_ADMIN' ? 'selected' : ''}>Role: DISTRICT_ADMIN</option>
               <option value="SUPER_ADMIN" ${ed.role === 'SUPER_ADMIN' ? 'selected' : ''}>Role: SUPER_ADMIN (State Apex)</option>
@@ -4648,10 +4706,10 @@ const App = {
             <select id="mUserClass" class="form-textarea" style="height:36px;" title="Assigned Class Cohort">
               ${clsOpts}
             </select>
-            <select id="mUserDistrict" class="form-textarea" style="height:36px;">
+            <select id="mUserDistrict" onchange="App.onMasterUserDistrictChange()" class="form-textarea" style="height:36px;">
               ${distOpts}
             </select>
-            <select id="mUserBlock" class="form-textarea" style="height:36px;">
+            <select id="mUserBlock" onchange="App.onMasterUserBlockChange()" class="form-textarea" style="height:36px;">
               ${blkOpts}
             </select>
             <select id="mUserSchool" class="form-textarea" style="height:36px;">
@@ -4786,8 +4844,10 @@ const App = {
     // ==========================================================================
     if (tab === 'SCHOOLS') {
       const ed = this.editingMasterItem || {};
-      const distOpts = districts.map(d => `<option value="${d.id}" ${Number(ed.district_id) === Number(d.id) ? 'selected' : ''}>${d.name}</option>`).join('');
-      const blkOpts = blocks.map(b => `<option value="${b.id}" ${Number(ed.block_id) === Number(b.id) ? 'selected' : ''}>${b.name}</option>`).join('');
+      const selectedSchDistId = ed.district_id || districts[0]?.id || 1;
+      const distScopedBlocks = blocks.filter(b => Number(b.district_id) === Number(selectedSchDistId));
+      const distOpts = districts.map(d => `<option value="${d.id}" ${Number(selectedSchDistId) === Number(d.id) ? 'selected' : ''}>${d.name}</option>`).join('');
+      const blkOpts = distScopedBlocks.map(b => `<option value="${b.id}" ${Number(ed.block_id) === Number(b.id) ? 'selected' : ''}>${b.name}</option>`).join('');
       container.innerHTML = `
         <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(99,102,241,0.4); border-radius:10px; padding:12px; margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -4797,7 +4857,7 @@ const App = {
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
             <input id="mSchName" class="form-textarea" style="height:36px;" placeholder="School Name *" value="${ed.name || ''}">
             <input id="mSchUdise" class="form-textarea" style="height:36px;" placeholder="11-Digit UDISE Code *" value="${ed.udise_code || ''}">
-            <select id="mSchDistrict" class="form-textarea" style="height:36px;">${distOpts}</select>
+            <select id="mSchDistrict" onchange="App.onMasterSchoolDistrictChange()" class="form-textarea" style="height:36px;">${distOpts}</select>
             <select id="mSchBlock" class="form-textarea" style="height:36px;">${blkOpts}</select>
           </div>
           <div style="margin-top:8px; display:flex; justify-content:flex-end;">
@@ -5250,6 +5310,42 @@ const App = {
       this.showToast(`✅ Block Master saved: ${name}`);
       await this.loadMastersAndDynamicCms();
     }
+  },
+
+  onMasterSchoolDistrictChange() {
+    const distId = document.getElementById('mSchDistrict')?.value;
+    const blkSel = document.getElementById('mSchBlock');
+    if (!blkSel) return;
+    const blocks = (this.mastersBundle?.blocks || []).filter(b => Number(b.district_id) === Number(distId));
+    blkSel.innerHTML = blocks.length
+      ? blocks.map(b => `<option value="${b.id}">${b.name}</option>`).join('')
+      : '<option value="">-- No Blocks in District --</option>';
+  },
+
+  onMasterUserDistrictChange() {
+    const distId = document.getElementById('mUserDistrict')?.value;
+    const blkSel = document.getElementById('mUserBlock');
+    if (blkSel) {
+      const blocks = distId
+        ? (this.mastersBundle?.blocks || []).filter(b => Number(b.district_id) === Number(distId))
+        : (this.mastersBundle?.blocks || []);
+      blkSel.innerHTML = `<option value="">-- No Specific Block --</option>` + blocks.map(b => `<option value="${b.id}">${b.name} (${b.code})</option>`).join('');
+    }
+    this.onMasterUserBlockChange();
+  },
+
+  onMasterUserBlockChange() {
+    const distId = document.getElementById('mUserDistrict')?.value;
+    const blkId = document.getElementById('mUserBlock')?.value;
+    const schSel = document.getElementById('mUserSchool');
+    if (!schSel) return;
+    let schools = this.mastersBundle?.schools || [];
+    if (blkId) {
+      schools = schools.filter(s => Number(s.block_id) === Number(blkId));
+    } else if (distId) {
+      schools = schools.filter(s => Number(s.district_id) === Number(distId));
+    }
+    schSel.innerHTML = `<option value="">-- No Specific School --</option>` + schools.map(s => `<option value="${s.id}">${s.name} (UDISE: ${s.udise_code})</option>`).join('');
   },
 
   async submitSchoolMasterForm(editId = '') {

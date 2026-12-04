@@ -235,8 +235,32 @@ async function runFunctionalSpecTests() {
     assert.strictEqual(distSchCross.status, 403, 'District Admin must NOT add a school in another district');
     console.log('✅ [Spec-7] Block Admin & District Admin scoped Add-School creation & cross-jurisdiction locks verified.');
 
+    // 8. End-to-End Cascading Filters & School-to-Block Integrity Verification
+    const kabiVisits = await request('GET', '/api/v1/visits?block_id=20', null, superTok);
+    assert.strictEqual(kabiVisits.status, 200);
+    assert.ok(kabiVisits.data.visits.length >= 1, 'Kabi Tingda Block must have visits');
+    kabiVisits.data.visits.forEach(v => {
+      assert.strictEqual(Number(v.block_id), 20, 'Every filtered Kabi Tingda visit must belong strictly to Block 20');
+      assert.strictEqual(v.school_name, 'Government Primary School Kabi Tingda', 'Kabi Tingda Block visits must show GPS Kabi Tingda, never Mangan Bazaar');
+    });
+
+    // Verify DIET Namchi cascading filter narrows districts/blocks/schools & auto-resets stale Gangtok child params
+    const cascadeRes = await request('GET', '/api/v1/monitoring/state-dashboard?diet=DIET%20Namchi&district_id=1&block_id=1', null, superTok);
+    assert.strictEqual(cascadeRes.status, 200);
+    assert.strictEqual(cascadeRes.data.filters.districts.length, 1, 'DIET Namchi must list only Namchi District');
+    assert.strictEqual(cascadeRes.data.filters.blocks.length, 8, 'DIET Namchi must list only its 8 blocks');
+    assert.strictEqual(cascadeRes.data.appliedFilters.district_id, 'all', 'Stale Gangtok district_id must auto-reset when DIET Namchi is chosen');
+    assert.strictEqual(cascadeRes.data.appliedFilters.block_id, 'all', 'Stale Gangtok block_id must auto-reset when DIET Namchi is chosen');
+
+    // Verify School filter narrows blockWiseSummary to that school's exact block
+    const kabiSchoolDash = await request('GET', '/api/v1/monitoring/state-dashboard?school_id=21', null, superTok);
+    assert.strictEqual(kabiSchoolDash.status, 200);
+    assert.strictEqual(kabiSchoolDash.data.blockWiseSummary.length, 1, 'Filtering by a single school must scope blockWiseSummary to its 1 block');
+    assert.strictEqual(kabiSchoolDash.data.blockWiseSummary[0].blockName, 'Kabi Tingda Block');
+    console.log('✅ [Spec-8] Full-project cascading filters & 33-block school-to-visit integrity verified.');
+
     console.log('================================================================');
-    console.log('  ALL 7 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
+    console.log('  ALL 8 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
     console.log('================================================================');
   } finally {
     server.close();

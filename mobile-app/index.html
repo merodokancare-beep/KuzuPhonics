@@ -718,18 +718,18 @@
               <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Weekly Kuzu Phonics Checklist &amp; Academic Support</h3>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <select id="teacherCalGrade" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+              <select id="teacherCalGrade" onchange="App.loadTeacherActivityCalendar(true)" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
                 <option value="NURSERY">Nursery</option>
                 <option value="LKG" selected>LKG</option>
                 <option value="UKG">UKG</option>
               </select>
-              <select id="teacherCalMonth" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+              <select id="teacherCalMonth" onchange="App.loadTeacherActivityCalendar(true)" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
                 <option value="December 2026" selected>December 2026</option>
                 <option value="January 2027">January 2027</option>
                 <option value="February 2027">February 2027</option>
                 <option value="March 2027">March 2027</option>
               </select>
-              <select id="teacherCalWeek" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+              <select id="teacherCalWeek" onchange="App.loadTeacherActivityCalendar(true)" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
                 <option value="Week 1" selected>Week 1</option>
                 <option value="Week 2">Week 2</option>
                 <option value="Week 3">Week 3</option>
@@ -2176,8 +2176,9 @@
                 <label for="districtVisitStatusFilter" style="font-size:12px; font-weight:700; color:#94A3B8;">📋 Status:</label>
                 <select id="districtVisitStatusFilter" onchange="App.handleDistrictVisitFilterChange()" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:6px; padding:6px 10px; font-size:12px;">
                   <option value="all">All Statuses</option>
-                  <option value="COMPLETED">Completed</option>
-                  <option value="DELAYED">Delayed</option>
+                  <option value="COMPLETED">✅ Completed</option>
+                  <option value="IN_PROGRESS">◐ In Progress / Partial</option>
+                  <option value="NEEDS_SUPPORT">⚠️ Pending / Needs Support</option>
                 </select>
               </div>
             </div>
@@ -2332,12 +2333,12 @@
 
               <!-- 6 Official Dashboard Filters: DIET, District, Block, School, Grade, Month -->
               <div style="background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:10px; padding:10px 12px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                <select id="sdFilterDiet" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All DIETs</option></select>
-                <select id="sdFilterDistrict" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 6 Districts</option></select>
-                <select id="sdFilterBlock" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 33 Blocks</option></select>
-                <select id="sdFilterSchool" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Schools</option></select>
-                <select id="sdFilterGrade" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Grades</option></select>
-                <select id="sdFilterMonth" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Months</option></select>
+                <select id="sdFilterDiet" onchange="App.onStateDashboardFilterChange('diet')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All DIETs</option></select>
+                <select id="sdFilterDistrict" onchange="App.onStateDashboardFilterChange('district')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 6 Districts</option></select>
+                <select id="sdFilterBlock" onchange="App.onStateDashboardFilterChange('block')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 33 Blocks</option></select>
+                <select id="sdFilterSchool" onchange="App.onStateDashboardFilterChange('school')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Schools</option></select>
+                <select id="sdFilterGrade" onchange="App.onStateDashboardFilterChange('grade')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Grades</option></select>
+                <select id="sdFilterMonth" onchange="App.onStateDashboardFilterChange('month')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Months</option></select>
                 <button type="button" onclick="App.resetStateDashboardFilters()" class="task-action-btn-secondary" style="font-size:11px; padding:5px 10px;">Reset</button>
               </div>
 
@@ -2633,30 +2634,31 @@
                 <div class="sa-visit-filter-group">
                   <div class="sa-visit-filter-field">
                     <label for="superAdminVisitDistrictFilter" style="font-size:12px; font-weight:700; color:#94A3B8;">🏛️ District:</label>
-                    <select id="superAdminVisitDistrictFilter" onchange="App.handleSuperAdminVisitFilterChange()" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
+                    <select id="superAdminVisitDistrictFilter" onchange="App.handleSuperAdminVisitFilterChange('district')" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
                       <option value="all">🌐 All Districts (Statewide)</option>
                     </select>
                   </div>
 
                   <div class="sa-visit-filter-field">
                     <label for="superAdminVisitBlockFilter" style="font-size:12px; font-weight:700; color:#94A3B8;">🏫 Block:</label>
-                    <select id="superAdminVisitBlockFilter" onchange="App.handleSuperAdminVisitFilterChange()" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
+                    <select id="superAdminVisitBlockFilter" onchange="App.handleSuperAdminVisitFilterChange('block')" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
                       <option value="all">All Blocks</option>
                     </select>
                   </div>
 
                   <div class="sa-visit-filter-field">
                     <label for="superAdminVisitStatusFilter" style="font-size:12px; font-weight:700; color:#94A3B8;">📋 Status:</label>
-                    <select id="superAdminVisitStatusFilter" onchange="App.handleSuperAdminVisitFilterChange()" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
+                    <select id="superAdminVisitStatusFilter" onchange="App.handleSuperAdminVisitFilterChange('status')" style="background:#1E293B; color:#F8FAFC; border:1px solid rgba(255,255,255,0.15); border-radius:8px; padding:7px 10px; font-size:12px;">
                       <option value="all">All Statuses</option>
-                      <option value="COMPLETED">Completed Activity</option>
-                      <option value="DELAYED">Delayed / Pending</option>
+                      <option value="COMPLETED">✅ Completed</option>
+                      <option value="IN_PROGRESS">◐ In Progress / Partial</option>
+                      <option value="NEEDS_SUPPORT">⚠️ Pending / Needs Support</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="sa-visit-search-group">
-                  <input type="text" id="superAdminVisitSearch" class="sa-visit-search-input" placeholder="🔍 Search school, officer, notes..." oninput="App.handleSuperAdminVisitFilterChange()" />
+                  <input type="text" id="superAdminVisitSearch" class="sa-visit-search-input" placeholder="🔍 Search school, officer, notes..." oninput="App.handleSuperAdminVisitFilterChange('search')" />
                   <button onclick="App.resetSuperAdminVisitFilters()" class="sa-btn-ghost" style="padding:7px 12px; flex-shrink:0;">Reset</button>
                 </div>
               </div>

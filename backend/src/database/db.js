@@ -148,7 +148,33 @@ function createDefaultStore() {
       { id: 5, udise_code: '11040100105', name: 'Government Primary School Gyalshing', block_id: 6, district_id: 4, category: 'Government Primary School' },
       { id: 6, udise_code: '11050100106', name: 'Government Primary School Soreng Upper', block_id: 7, district_id: 5, category: 'Government Primary School' },
       { id: 7, udise_code: '11060100107', name: 'Government Primary School Pakyong Village', block_id: 8, district_id: 6, category: 'Government Primary School' },
-      { id: 8, udise_code: '11010200308', name: 'Government Primary School Khamdong', block_id: 2, district_id: 1, category: 'Government Primary School' }
+      { id: 8, udise_code: '11010200308', name: 'Government Primary School Khamdong', block_id: 2, district_id: 1, category: 'Government Primary School' },
+      { id: 9, udise_code: '11020200109', name: 'Government Primary School Jorethang Bazaar', block_id: 4, district_id: 2, category: 'Government Primary School' },
+      { id: 10, udise_code: '11010300110', name: 'Government Primary School Martam', block_id: 9, district_id: 1, category: 'Government Primary School' },
+      { id: 11, udise_code: '11010400111', name: 'Government Primary School Ranka', block_id: 10, district_id: 1, category: 'Government Primary School' },
+      { id: 12, udise_code: '11010500112', name: 'Government Primary School Nandok', block_id: 11, district_id: 1, category: 'Government Primary School' },
+      { id: 13, udise_code: '11010600113', name: 'Government Primary School Rakdong Tintek', block_id: 12, district_id: 1, category: 'Government Primary School' },
+      { id: 14, udise_code: '11020300114', name: 'Government Primary School Ravangla', block_id: 13, district_id: 2, category: 'Government Primary School' },
+      { id: 15, udise_code: '11020400115', name: 'Government Primary School Yangang', block_id: 14, district_id: 2, category: 'Government Primary School' },
+      { id: 16, udise_code: '11020500116', name: 'Government Primary School Temi Tarku', block_id: 15, district_id: 2, category: 'Government Primary School' },
+      { id: 17, udise_code: '11020600117', name: 'Government Primary School Namthang', block_id: 16, district_id: 2, category: 'Government Primary School' },
+      { id: 18, udise_code: '11020700118', name: 'Government Primary School Sikkip', block_id: 17, district_id: 2, category: 'Government Primary School' },
+      { id: 19, udise_code: '11020800119', name: 'Government Primary School Wok', block_id: 18, district_id: 2, category: 'Government Primary School' },
+      { id: 20, udise_code: '11030200120', name: 'Government Primary School Passingdang (Dzongu)', block_id: 19, district_id: 3, category: 'Government Primary School' },
+      { id: 21, udise_code: '11030300121', name: 'Government Primary School Kabi Tingda', block_id: 20, district_id: 3, category: 'Government Primary School' },
+      { id: 22, udise_code: '11030400122', name: 'Government Primary School Chungthang', block_id: 21, district_id: 3, category: 'Government Primary School' },
+      { id: 23, udise_code: '11040200123', name: 'Government Primary School Dentam', block_id: 22, district_id: 4, category: 'Government Primary School' },
+      { id: 24, udise_code: '11040300124', name: 'Government Primary School Hee Martam', block_id: 23, district_id: 4, category: 'Government Primary School' },
+      { id: 25, udise_code: '11040400125', name: 'Government Primary School Yuksom', block_id: 24, district_id: 4, category: 'Government Primary School' },
+      { id: 26, udise_code: '11040500126', name: 'Government Primary School Chongrang', block_id: 25, district_id: 4, category: 'Government Primary School' },
+      { id: 27, udise_code: '11050200127', name: 'Government Primary School Kaluk', block_id: 26, district_id: 5, category: 'Government Primary School' },
+      { id: 28, udise_code: '11050300128', name: 'Government Primary School Daramdin', block_id: 27, district_id: 5, category: 'Government Primary School' },
+      { id: 29, udise_code: '11050400129', name: 'Government Primary School Mangalbarey', block_id: 28, district_id: 5, category: 'Government Primary School' },
+      { id: 30, udise_code: '11050500130', name: 'Government Primary School Baiguney', block_id: 29, district_id: 5, category: 'Government Primary School' },
+      { id: 31, udise_code: '11060200131', name: 'Government Primary School Rongli', block_id: 30, district_id: 6, category: 'Government Primary School' },
+      { id: 32, udise_code: '11060300132', name: 'Government Primary School Rhenock', block_id: 31, district_id: 6, category: 'Government Primary School' },
+      { id: 33, udise_code: '11060400133', name: 'Government Primary School Regu', block_id: 32, district_id: 6, category: 'Government Primary School' },
+      { id: 34, udise_code: '11060500134', name: 'Government Primary School Duga', block_id: 33, district_id: 6, category: 'Government Primary School' }
     ],
     classes: [
       { id: 0, code: 'NURSERY', name: 'Nursery (Balvatika-1)', age_group: '3–4 Years', target_phonemes_count: 12, description: 'Foundational Stage Entry — Listening, Sound Discrimination, Rhyming & Environmental Sounds', is_active: true },
@@ -1689,6 +1715,33 @@ function mergeWithDefaults(parsed) {
     }),
     ...defaults.blocks.filter(db => !existingBlocks.some(eb => Number(eb.id) === Number(db.id)))
   ];
+  const existingSchools = Array.isArray(parsed.schools) ? parsed.schools : [];
+  const mergedSchools = [
+    ...existingSchools,
+    ...defaults.schools.filter(ds =>
+      !existingSchools.some(es => Number(es.id) === Number(ds.id) || String(es.udise_code) === String(ds.udise_code))
+    )
+  ];
+
+  // Reconcile any seeded visit (v-seed-*) whose school_id previously pointed to a school in a different block
+  const rawVisits = Array.isArray(parsed.school_visits) && parsed.school_visits.length ? parsed.school_visits : defaults.school_visits;
+  const reconciledVisits = rawVisits.map(v => {
+    const linkedSchool = mergedSchools.find(s => Number(s.id) === Number(v.school_id));
+    if (String(v.id || '').startsWith('v-seed-') && (!linkedSchool || Number(linkedSchool.block_id) !== Number(v.block_id))) {
+      const trueBlockSchool = mergedSchools.find(s => Number(s.block_id) === Number(v.block_id));
+      if (trueBlockSchool) {
+        return {
+          ...v,
+          school_id: trueBlockSchool.id,
+          school_name: trueBlockSchool.name,
+          school_udise: trueBlockSchool.udise_code,
+          district_id: trueBlockSchool.district_id
+        };
+      }
+    }
+    return v;
+  });
+
   const existingClasses = Array.isArray(parsed.classes) ? parsed.classes : [];
   const mergedClasses = [
     ...defaults.classes.filter(dc => !existingClasses.some(ec => ec.code === dc.code)),
@@ -1699,6 +1752,7 @@ function mergeWithDefaults(parsed) {
     ...parsed,
     districts: mergedDistricts,
     blocks: mergedBlocks,
+    schools: mergedSchools,
     users: mergedUsers,
     classes: mergedClasses.length ? mergedClasses : defaults.classes,
     cms_content: parsed.cms_content ? { ...defaults.cms_content, ...parsed.cms_content } : defaults.cms_content,
@@ -1707,7 +1761,7 @@ function mergeWithDefaults(parsed) {
     student_assessments: parsed.student_assessments || defaults.student_assessments,
     audit_logs: parsed.audit_logs || defaults.audit_logs,
     notifications: parsed.notifications?.length ? parsed.notifications : defaults.notifications,
-    school_visits: Array.isArray(parsed.school_visits) && parsed.school_visits.length ? parsed.school_visits : defaults.school_visits,
+    school_visits: reconciledVisits,
     school_nominations: Array.isArray(parsed.school_nominations) && parsed.school_nominations.length ? parsed.school_nominations : defaults.school_nominations,
     teacher_weekly_checklists: Array.isArray(parsed.teacher_weekly_checklists) && parsed.teacher_weekly_checklists.length ? parsed.teacher_weekly_checklists : defaults.teacher_weekly_checklists,
     school_head_reviews: Array.isArray(parsed.school_head_reviews) && parsed.school_head_reviews.length ? parsed.school_head_reviews : defaults.school_head_reviews,
@@ -1908,12 +1962,23 @@ async function testConnection() {
 
     const pgData = await loadAllFromPostgres(pool);
     if (pgData) {
+      const prevSchoolCount = (pgData.schools || []).length;
+      const prevVisitSchoolMap = new Map((pgData.school_visits || []).map(v => [v.id, Number(v.school_id)]));
       const hydrated = mergeWithDefaults(pgData);
       Object.keys(hydrated).forEach(k => {
         memoryStore[k] = hydrated[k];
       });
       rebuildIndexes();
-      console.log(`[PostgreSQL] Connected & hydrated 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.users?.length || 0} users, ${memoryStore.school_visits?.length || 0} visits).`);
+
+      const schoolsAdded = (memoryStore.schools || []).length > prevSchoolCount;
+      const visitsReconciled = (memoryStore.school_visits || []).some(
+        v => prevVisitSchoolMap.has(v.id) && prevVisitSchoolMap.get(v.id) !== Number(v.school_id)
+      );
+      if (schoolsAdded || visitsReconciled) {
+        await syncAllToPostgres(pool, memoryStore);
+        console.log(`[PostgreSQL] Reconciled block-to-school mappings (${memoryStore.schools.length} schools across ${memoryStore.blocks.length} blocks).`);
+      }
+      console.log(`[PostgreSQL] Connected & hydrated 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.schools?.length || 34} schools, ${memoryStore.users?.length || 0} users, ${memoryStore.school_visits?.length || 0} visits).`);
     } else {
       await syncAllToPostgres(pool, memoryStore);
       console.log(`[PostgreSQL] Connected & seeded all 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.users?.length || 0} users).`);
