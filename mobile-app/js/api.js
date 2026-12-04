@@ -1672,6 +1672,19 @@ const ApiService = {
     }
   },
 
+  async createScopedUser(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/hierarchy/users`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Unable to create user right now. Please try again.' };
+    }
+  },
+
   async changePassword(currentPassword, newPassword) {
     try {
       const res = await fetch(`${API_BASE_URL}/auth/change-password`, {

@@ -65,9 +65,18 @@ router.put('/classes/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hie
 router.delete('/classes/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.deleteClass);
 
 router.get('/users', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), hierarchyController.getUsers);
-router.post('/users', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), hierarchyController.createScopedUser);
-router.put('/users/:id', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), hierarchyController.updateUser);
-router.delete('/users/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.deleteUser);
+router.post('/users', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.createScopedUser);
+router.put('/users/:id', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.updateUser);
+router.delete('/users/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.deleteUser);
 
 // Dynamic Content Management (CMS) endpoints (Super Admin)
 router.put('/cms', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.updateCmsContent);

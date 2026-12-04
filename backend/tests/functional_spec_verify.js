@@ -259,8 +259,48 @@ async function runFunctionalSpecTests() {
     assert.strictEqual(kabiSchoolDash.data.blockWiseSummary[0].blockName, 'Kabi Tingda Block');
     console.log('✅ [Spec-8] Full-project cascading filters & 33-block school-to-visit integrity verified.');
 
+    // 9. Scoped User Creation by Block Admin & District Admin (with Temp Password & Privilege Locks)
+    const blkNewHead = await request('POST', '/api/v1/hierarchy/users', {
+      full_name: 'Smt. Test School Head',
+      phone: '9800777001',
+      role: 'SCHOOL_USER',
+      school_id: 1
+    }, blockTok);
+    assert.strictEqual(blkNewHead.status, 201, 'Block Admin must be able to create a School Head in their own block');
+    assert.ok(blkNewHead.data.temporaryPassword, 'Auto-generated strong temp password must be returned');
+
+    const blkNewHeadLogin = await request('POST', '/api/v1/auth/login', {
+      identifier: blkNewHead.data.user.email,
+      password: blkNewHead.data.temporaryPassword
+    });
+    assert.strictEqual(blkNewHeadLogin.status, 200, 'Newly created School Head must be able to sign in with temp password');
+
+    const blkEscalation = await request('POST', '/api/v1/hierarchy/users', {
+      full_name: 'Unauthorized Block Admin',
+      phone: '9800777002',
+      role: 'BLOCK_ADMIN'
+    }, blockTok);
+    assert.strictEqual(blkEscalation.status, 403, 'Block Admin must NOT create another Block Admin');
+
+    const distNewBlkAdmin = await request('POST', '/api/v1/hierarchy/users', {
+      full_name: 'Shri Test Khamdong CRCC',
+      phone: '9800777003',
+      role: 'BLOCK_ADMIN',
+      block_id: 2
+    }, distTok);
+    assert.strictEqual(distNewBlkAdmin.status, 201, 'District Admin must be able to create a Block Admin in their own district');
+
+    const distCrossBlkAdmin = await request('POST', '/api/v1/hierarchy/users', {
+      full_name: 'Cross District CRCC',
+      phone: '9800777004',
+      role: 'BLOCK_ADMIN',
+      block_id: 3
+    }, distTok);
+    assert.strictEqual(distCrossBlkAdmin.status, 403, 'District Admin must NOT create a Block Admin in another district');
+    console.log('✅ [Spec-9] Block Admin & District Admin scoped user creation, temp passwords & privilege locks verified.');
+
     console.log('================================================================');
-    console.log('  ALL 8 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
+    console.log('  ALL 9 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
     console.log('================================================================');
   } finally {
     server.close();

@@ -663,7 +663,9 @@ const MonitoringUI = {
     }
     if (box.style.display === 'block') {
       const schBox = document.getElementById('districtAddSchoolCollapse');
+      const usrBox = document.getElementById('districtAddUserCollapse');
       if (schBox) schBox.style.display = 'none';
+      if (usrBox) usrBox.style.display = 'none';
     }
   },
 
@@ -709,6 +711,10 @@ const MonitoringUI = {
       box.style.display = 'none';
     } else {
       box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+    if (box.style.display === 'block') {
+      const usrBox = document.getElementById('blockAddUserCollapse');
+      if (usrBox) usrBox.style.display = 'none';
     }
   },
 
@@ -764,25 +770,37 @@ const MonitoringUI = {
     }
     if (box.style.display === 'block') {
       const blkBox = document.getElementById('districtAddBlockCollapse');
+      const usrBox = document.getElementById('districtAddUserCollapse');
       if (blkBox) blkBox.style.display = 'none';
+      if (usrBox) usrBox.style.display = 'none';
       this.populateDistrictSchoolBlockDropdown();
     }
   },
 
   async populateDistrictSchoolBlockDropdown() {
     const sel = document.getElementById('distNewSchoolBlock');
-    if (!sel) return;
+    const usrBlkSel = document.getElementById('distNewUserBlock');
     const hierRes = await ApiService.getScopedHierarchy();
     const blocks = hierRes?.district?.blocks || [];
-    if (!blocks.length) {
-      sel.innerHTML = '<option value="">No blocks found in your district</option>';
-      return;
-    }
-    const prev = sel.value;
-    sel.innerHTML = blocks.map(b => `<option value="${b.id}">${this.escapeHtml(b.name)} (${this.escapeHtml(b.code || '')})</option>`).join('');
-    if (prev && blocks.some(b => String(b.id) === String(prev))) {
-      sel.value = prev;
-    }
+    this._districtScopedBlocks = blocks;
+
+    const fillBlocks = (el) => {
+      if (!el) return;
+      if (!blocks.length) {
+        el.innerHTML = '<option value="">No blocks found in your district</option>';
+        return;
+      }
+      const prev = el.value;
+      el.innerHTML = blocks.map(b => `<option value="${b.id}">${this._esc(b.name)} (${this._esc(b.code || '')})</option>`).join('');
+      if (prev && blocks.some(b => String(b.id) === String(prev))) {
+        el.value = prev;
+      }
+    };
+
+    fillBlocks(sel);
+    fillBlocks(usrBlkSel);
+    this.onDistrictNewUserBlockChange();
+
     // Also refresh live District KPI counters
     const totalSchools = blocks.reduce((acc, b) => acc + (b.schools?.length || 0), 0);
     const totalTeachers = blocks.reduce((acc, b) => acc + (b.schools || []).reduce((sAcc, s) => sAcc + (s.teachers?.length || 0), 0), 0);
@@ -792,6 +810,196 @@ const MonitoringUI = {
     if (mBlk) mBlk.textContent = blocks.length;
     if (mSch) mSch.textContent = totalSchools;
     if (mTch) mTch.textContent = totalTeachers;
+  },
+
+  // ============================================================================
+  // 6B. BLOCK ADMIN & DISTRICT ADMIN — SCOPED USER CREATION
+  // ============================================================================
+  toggleBlockAddUserForm(forceOpen = null) {
+    const box = document.getElementById('blockAddUserCollapse');
+    if (!box) return;
+    if (forceOpen === true) {
+      box.style.display = 'block';
+    } else if (forceOpen === false) {
+      box.style.display = 'none';
+    } else {
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+    if (box.style.display === 'block') {
+      const schBox = document.getElementById('blockAddSchoolCollapse');
+      if (schBox) schBox.style.display = 'none';
+      this.populateBlockUserSchoolDropdown();
+      this.onBlockNewUserRoleChange();
+    }
+  },
+
+  async populateBlockUserSchoolDropdown() {
+    const sel = document.getElementById('blockNewUserSchool');
+    if (!sel) return;
+    const hierRes = await ApiService.getScopedHierarchy();
+    const schools = hierRes?.block?.schools || [];
+    if (!schools.length) {
+      sel.innerHTML = '<option value="">No schools in your block yet — add a school first</option>';
+      return;
+    }
+    const prev = sel.value;
+    sel.innerHTML = schools.map(s => `<option value="${s.id}">${this._esc(s.name)} (${this._esc(s.udise_code || '')})</option>`).join('');
+    if (prev && schools.some(s => String(s.id) === String(prev))) {
+      sel.value = prev;
+    }
+  },
+
+  onBlockNewUserRoleChange() {
+    const role = document.getElementById('blockNewUserRole')?.value || 'SCHOOL_USER';
+    const gradeWrap = document.getElementById('blockNewUserGradeWrap');
+    if (gradeWrap) gradeWrap.style.display = role === 'TEACHER' ? 'block' : 'none';
+  },
+
+  async submitBlockNewUser() {
+    const role = document.getElementById('blockNewUserRole')?.value || 'SCHOOL_USER';
+    const schoolId = document.getElementById('blockNewUserSchool')?.value;
+    const fullName = document.getElementById('blockNewUserName')?.value?.trim();
+    const phone = document.getElementById('blockNewUserPhone')?.value?.trim();
+    const email = document.getElementById('blockNewUserEmail')?.value?.trim();
+    const assignedGrade = role === 'TEACHER' ? (document.getElementById('blockNewUserGrade')?.value || 'LKG') : 'NONE';
+    const password = document.getElementById('blockNewUserPassword')?.value || '';
+    const resultEl = document.getElementById('blockNewUserResult');
+
+    if (!fullName || !phone || !schoolId) {
+      alert('Please select a School in your block and enter Full Name and 10-digit Mobile Number.');
+      return;
+    }
+
+    const res = await ApiService.createScopedUser({
+      full_name: fullName,
+      phone,
+      email: email || undefined,
+      password: password || undefined,
+      role,
+      assigned_grade: assignedGrade,
+      school_id: Number(schoolId)
+    });
+
+    if (res && res.success) {
+      ['blockNewUserName', 'blockNewUserPhone', 'blockNewUserEmail', 'blockNewUserPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (resultEl) {
+        const createdEmail = res.user?.email || email || '';
+        const pwdLine = res.temporaryPassword
+          ? `<br><strong>Temporary Password:</strong> <code style="background:rgba(0,0,0,0.35); padding:2px 6px; border-radius:4px; color:#FDE047;">${this._esc(res.temporaryPassword)}</code> <em>(Share with user — they can change it via 🔒 Password after login)</em>`
+          : '<br><em>User can now sign in with the password you set and change it anytime via 🔒 Password.</em>';
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = `✅ <strong>${this._esc(res.message)}</strong><br><strong>Login Email:</strong> <code>${this._esc(createdEmail)}</code> • <strong>Role:</strong> ${this._esc(role)}${pwdLine}`;
+      }
+      this.showToast(`✅ ${res.message}`);
+      if (this.loadBlockAdminDashboard) {
+        await this.loadBlockAdminDashboard();
+      }
+    } else {
+      alert((res && res.message) || 'Could not create user.');
+    }
+  },
+
+  toggleDistrictAddUserForm(forceOpen = null) {
+    const box = document.getElementById('districtAddUserCollapse');
+    if (!box) return;
+    if (forceOpen === true) {
+      box.style.display = 'block';
+    } else if (forceOpen === false) {
+      box.style.display = 'none';
+    } else {
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+    if (box.style.display === 'block') {
+      const blkBox = document.getElementById('districtAddBlockCollapse');
+      const schBox = document.getElementById('districtAddSchoolCollapse');
+      if (blkBox) blkBox.style.display = 'none';
+      if (schBox) schBox.style.display = 'none';
+      this.populateDistrictSchoolBlockDropdown();
+      this.onDistrictNewUserRoleChange();
+    }
+  },
+
+  onDistrictNewUserRoleChange() {
+    const role = document.getElementById('distNewUserRole')?.value || 'BLOCK_ADMIN';
+    const schWrap = document.getElementById('distNewUserSchoolWrap');
+    const gradeWrap = document.getElementById('distNewUserGradeWrap');
+    if (schWrap) schWrap.style.display = (role === 'SCHOOL_USER' || role === 'TEACHER') ? 'block' : 'none';
+    if (gradeWrap) gradeWrap.style.display = role === 'TEACHER' ? 'block' : 'none';
+    this.onDistrictNewUserBlockChange();
+  },
+
+  onDistrictNewUserBlockChange() {
+    const blkId = document.getElementById('distNewUserBlock')?.value;
+    const schSel = document.getElementById('distNewUserSchool');
+    if (!schSel) return;
+    const blocks = this._districtScopedBlocks || [];
+    const blk = blocks.find(b => String(b.id) === String(blkId));
+    const schools = blk?.schools || [];
+    if (!schools.length) {
+      schSel.innerHTML = '<option value="">No schools in selected block yet</option>';
+      return;
+    }
+    const prev = schSel.value;
+    schSel.innerHTML = schools.map(s => `<option value="${s.id}">${this._esc(s.name)} (${this._esc(s.udise_code || '')})</option>`).join('');
+    if (prev && schools.some(s => String(s.id) === String(prev))) {
+      schSel.value = prev;
+    }
+  },
+
+  async submitDistrictNewUser() {
+    const role = document.getElementById('distNewUserRole')?.value || 'BLOCK_ADMIN';
+    const blockId = document.getElementById('distNewUserBlock')?.value;
+    const schoolId = document.getElementById('distNewUserSchool')?.value;
+    const fullName = document.getElementById('distNewUserName')?.value?.trim();
+    const phone = document.getElementById('distNewUserPhone')?.value?.trim();
+    const email = document.getElementById('distNewUserEmail')?.value?.trim();
+    const assignedGrade = role === 'TEACHER' ? (document.getElementById('distNewUserGrade')?.value || 'LKG') : 'NONE';
+    const password = document.getElementById('distNewUserPassword')?.value || '';
+    const resultEl = document.getElementById('distNewUserResult');
+
+    if (!fullName || !phone || !blockId) {
+      alert('Please select a Block and enter Full Name and 10-digit Mobile Number.');
+      return;
+    }
+    if ((role === 'SCHOOL_USER' || role === 'TEACHER') && !schoolId) {
+      alert('Please select a School inside the chosen Block for this School Head / Teacher.');
+      return;
+    }
+
+    const res = await ApiService.createScopedUser({
+      full_name: fullName,
+      phone,
+      email: email || undefined,
+      password: password || undefined,
+      role,
+      assigned_grade: assignedGrade,
+      block_id: Number(blockId),
+      school_id: (role === 'SCHOOL_USER' || role === 'TEACHER') ? Number(schoolId) : null
+    });
+
+    if (res && res.success) {
+      ['distNewUserName', 'distNewUserPhone', 'distNewUserEmail', 'distNewUserPassword'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (resultEl) {
+        const createdEmail = res.user?.email || email || '';
+        const pwdLine = res.temporaryPassword
+          ? `<br><strong>Temporary Password:</strong> <code style="background:rgba(0,0,0,0.35); padding:2px 6px; border-radius:4px; color:#FDE047;">${this._esc(res.temporaryPassword)}</code> <em>(Share with user — they can change it via 🔒 Password after login)</em>`
+          : '<br><em>User can now sign in with the password you set and change it anytime via 🔒 Password.</em>';
+        resultEl.style.display = 'block';
+        resultEl.innerHTML = `✅ <strong>${this._esc(res.message)}</strong><br><strong>Login Email:</strong> <code>${this._esc(createdEmail)}</code> • <strong>Role:</strong> ${this._esc(role)}${pwdLine}`;
+      }
+      this.showToast(`✅ ${res.message}`);
+      if (this.loadDistrictAdminDashboard) {
+        await this.loadDistrictAdminDashboard();
+      }
+    } else {
+      alert((res && res.message) || 'Could not create user.');
+    }
   },
 
   async submitDistrictNewSchool() {
@@ -977,6 +1185,7 @@ const MonitoringUI = {
   if (origLoadBlock) {
     App.loadBlockAdminDashboard = async function () {
       await origLoadBlock();
+      await this.populateBlockUserSchoolDropdown();
       await this.loadBlockMonitoringExtras();
     };
   }

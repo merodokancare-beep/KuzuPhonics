@@ -1404,6 +1404,9 @@
               <button onclick="document.getElementById('blockAddSchoolCard')?.scrollIntoView({behavior:'smooth'}); App.toggleBlockAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
                 ➕ Add New School
               </button>
+              <button onclick="document.getElementById('blockAddSchoolCard')?.scrollIntoView({behavior:'smooth'}); App.toggleBlockAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
+                👤 Add User
+              </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
                 🔑 My Access & Scope
               </button>
@@ -1596,17 +1599,22 @@
           </div>
         </div>
 
-        <!-- Add New School Under Your Block (Block Admin AEO / CRCC) -->
+        <!-- Add New School & Users Under Your Block (Block Admin AEO / CRCC) -->
         <div id="blockAddSchoolCard" class="card" style="margin-bottom:16px; border-left:4px solid #10B981;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-              <span style="font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; letter-spacing:0.5px;">🏫 BLOCK SCHOOL ONBOARDING</span>
-              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add Government School Under Your Block</h3>
-              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New schools added here are automatically mapped to your assigned Block and synced immediately with District &amp; DIET dashboards.</p>
+              <span style="font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; letter-spacing:0.5px;">🏫 BLOCK SCHOOL &amp; USER ONBOARDING</span>
+              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add Schools, School Heads &amp; Teachers Under Your Block</h3>
+              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New schools, School Heads, and Teachers created here are scoped strictly to your assigned Block and synced immediately.</p>
             </div>
-            <button type="button" onclick="App.toggleBlockAddSchoolForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800; font-size:12px;">
-              ➕ Add New School
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" onclick="App.toggleBlockAddSchoolForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800; font-size:12px;">
+                ➕ Add New School
+              </button>
+              <button type="button" onclick="App.toggleBlockAddUserForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800; font-size:12px;">
+                👤 Add School Head / Teacher
+              </button>
+            </div>
           </div>
 
           <div id="blockAddSchoolCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:14px;">
@@ -1633,6 +1641,55 @@
               <button type="button" onclick="App.toggleBlockAddSchoolForm(false)" class="task-action-btn-secondary">Cancel</button>
               <button type="button" onclick="App.submitBlockNewSchool()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
                 💾 Save School to My Block
+              </button>
+            </div>
+          </div>
+
+          <div id="blockAddUserCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(99,102,241,0.4); border-radius:10px; padding:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="blockNewUserRole">User Role *</label>
+                <select id="blockNewUserRole" onchange="App.onBlockNewUserRoleChange()" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="SCHOOL_USER">🏫 School Head / Principal</option>
+                  <option value="TEACHER">👩‍🏫 Classroom Teacher</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="blockNewUserSchool">Assign School in Block *</label>
+                <select id="blockNewUserSchool" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="">Loading block schools...</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="blockNewUserName">Full Name &amp; Designation *</label>
+                <input id="blockNewUserName" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. Smt. Pema Lepcha">
+              </div>
+              <div>
+                <label class="form-label" for="blockNewUserPhone">10-Digit Mobile Number *</label>
+                <input id="blockNewUserPhone" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 9800123456">
+              </div>
+              <div>
+                <label class="form-label" for="blockNewUserEmail">Official Email (Optional)</label>
+                <input id="blockNewUserEmail" type="email" class="form-input" style="height:36px; font-size:12px;" placeholder="Auto-generated if left blank">
+              </div>
+              <div id="blockNewUserGradeWrap" style="display:none;">
+                <label class="form-label" for="blockNewUserGrade">Assigned Class Grade *</label>
+                <select id="blockNewUserGrade" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="NURSERY">Nursery</option>
+                  <option value="LKG" selected>LKG</option>
+                  <option value="UKG">UKG</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="blockNewUserPassword">Initial Password (Optional)</label>
+                <input id="blockNewUserPassword" type="password" class="form-input" style="height:36px; font-size:12px;" placeholder="Auto-generated strong pwd if blank">
+              </div>
+            </div>
+            <div id="blockNewUserResult" style="display:none; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:12px; color:#A7F3D0;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="App.toggleBlockAddUserForm(false)" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.submitBlockNewUser()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); font-size:12px; padding:7px 16px;">
+                👤 Create User in My Block
               </button>
             </div>
           </div>
@@ -1855,6 +1912,9 @@
               </button>
               <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
                 🏫 Add New School
+              </button>
+              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
+                👤 Add User
               </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
                 🔑 My Access & Scope
@@ -2079,6 +2139,9 @@
               <button type="button" onclick="App.toggleDistrictAddSchoolForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800; font-size:12px;">
                 🏫 Add School Under District
               </button>
+              <button type="button" onclick="App.toggleDistrictAddUserForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800; font-size:12px;">
+                👤 Add User Under District
+              </button>
             </div>
           </div>
 
@@ -2131,6 +2194,62 @@
               <button type="button" onclick="App.toggleDistrictAddSchoolForm(false)" class="task-action-btn-secondary">Cancel</button>
               <button type="button" onclick="App.submitDistrictNewSchool()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
                 💾 Save School to District
+              </button>
+            </div>
+          </div>
+
+          <div id="districtAddUserCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(99,102,241,0.4); border-radius:10px; padding:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="distNewUserRole">User Role *</label>
+                <select id="distNewUserRole" onchange="App.onDistrictNewUserRoleChange()" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="BLOCK_ADMIN">🏛️ Block Admin (AEO / CRCC)</option>
+                  <option value="SCHOOL_USER">🏫 School Head / Principal</option>
+                  <option value="TEACHER">👩‍🏫 Classroom Teacher</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="distNewUserBlock">Assign Block in District *</label>
+                <select id="distNewUserBlock" onchange="App.onDistrictNewUserBlockChange()" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="">Loading blocks...</option>
+                </select>
+              </div>
+              <div id="distNewUserSchoolWrap" style="display:none;">
+                <label class="form-label" for="distNewUserSchool">Assign School in Block *</label>
+                <select id="distNewUserSchool" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="">Select block first...</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="distNewUserName">Full Name &amp; Designation *</label>
+                <input id="distNewUserName" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. Shri K. Bhutia (CRCC)">
+              </div>
+              <div>
+                <label class="form-label" for="distNewUserPhone">10-Digit Mobile Number *</label>
+                <input id="distNewUserPhone" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 9800456789">
+              </div>
+              <div>
+                <label class="form-label" for="distNewUserEmail">Official Email (Optional)</label>
+                <input id="distNewUserEmail" type="email" class="form-input" style="height:36px; font-size:12px;" placeholder="Auto-generated if left blank">
+              </div>
+              <div id="distNewUserGradeWrap" style="display:none;">
+                <label class="form-label" for="distNewUserGrade">Assigned Class Grade *</label>
+                <select id="distNewUserGrade" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="NURSERY">Nursery</option>
+                  <option value="LKG" selected>LKG</option>
+                  <option value="UKG">UKG</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="distNewUserPassword">Initial Password (Optional)</label>
+                <input id="distNewUserPassword" type="password" class="form-input" style="height:36px; font-size:12px;" placeholder="Auto-generated strong pwd if blank">
+              </div>
+            </div>
+            <div id="distNewUserResult" style="display:none; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.45); border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:12px; color:#A7F3D0;"></div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="App.toggleDistrictAddUserForm(false)" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.submitDistrictNewUser()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); font-size:12px; padding:7px 16px;">
+                👤 Create User in My District
               </button>
             </div>
           </div>
