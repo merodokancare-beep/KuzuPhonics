@@ -200,8 +200,43 @@ async function runFunctionalSpecTests() {
     assert.strictEqual(csvRes.raw.trim().split('\n').length, 35, 'CSV must have 1 header + 34 block rows');
     console.log('✅ [Spec-6] Master User 33-Block State Dashboard, 6 Filters, Two-Way Challenge Resolution & 33-Block CSV Export verified.');
 
+    // 7. Block Admin & District Admin Scoped Add-School Verification
+    const blkSchOk = await request('POST', '/api/v1/hierarchy/schools', {
+      name: 'GPS Lower Syari Test',
+      udise_code: '11040199901',
+      block_id: 1,
+      category: 'Government Primary School'
+    }, blockTok);
+    assert.strictEqual(blkSchOk.status, 201, 'Block Admin must be able to add a school under their own block');
+    assert.strictEqual(blkSchOk.data.school.block_id, 1);
+    assert.strictEqual(blkSchOk.data.school.district_id, 1);
+
+    const blkSchCross = await request('POST', '/api/v1/hierarchy/schools', {
+      name: 'GPS Unauthorized Cross Block',
+      udise_code: '11040199902',
+      block_id: 2
+    }, blockTok);
+    assert.strictEqual(blkSchCross.status, 403, 'Block Admin must NOT add a school in another block');
+
+    const distSchOk = await request('POST', '/api/v1/hierarchy/schools', {
+      name: 'GPS Khamdong New Test',
+      udise_code: '11040199903',
+      block_id: 2,
+      category: 'Government Primary School'
+    }, distTok);
+    assert.strictEqual(distSchOk.status, 201, 'District Admin must be able to add a school in any block of their district');
+    assert.strictEqual(distSchOk.data.school.district_id, 1);
+
+    const distSchCross = await request('POST', '/api/v1/hierarchy/schools', {
+      name: 'GPS Namchi Cross District',
+      udise_code: '11040199904',
+      block_id: 3
+    }, distTok);
+    assert.strictEqual(distSchCross.status, 403, 'District Admin must NOT add a school in another district');
+    console.log('✅ [Spec-7] Block Admin & District Admin scoped Add-School creation & cross-jurisdiction locks verified.');
+
     console.log('================================================================');
-    console.log('  ALL 6 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
+    console.log('  ALL 7 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
     console.log('================================================================');
   } finally {
     server.close();

@@ -47,9 +47,18 @@ router.delete('/blocks/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), (
   next();
 }, hierarchyController.deleteBlock);
 
-router.post('/schools', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), hierarchyController.createSchool);
-router.put('/schools/:id', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), hierarchyController.updateSchool);
-router.delete('/schools/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.deleteSchool);
+router.post('/schools', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.createSchool);
+router.put('/schools/:id', authenticateToken, requireRoles(['BLOCK_ADMIN', 'DISTRICT_ADMIN', 'SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.updateSchool);
+router.delete('/schools/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/hierarchy');
+  next();
+}, hierarchyController.deleteSchool);
 
 router.post('/classes', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.createClass);
 router.put('/classes/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.updateClass);

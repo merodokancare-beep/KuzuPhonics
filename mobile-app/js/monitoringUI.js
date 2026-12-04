@@ -606,12 +606,22 @@ const MonitoringUI = {
   },
 
   // ============================================================================
-  // 6. DISTRICT ADMIN — ADD NEW EDUCATIONAL BLOCK UNDER OWN DISTRICT
+  // 6. DISTRICT ADMIN & BLOCK ADMIN — SCOPED BLOCK & SCHOOL ONBOARDING
   // ============================================================================
-  toggleDistrictAddBlockForm() {
+  toggleDistrictAddBlockForm(forceOpen = null) {
     const box = document.getElementById('districtAddBlockCollapse');
     if (!box) return;
-    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    if (forceOpen === true) {
+      box.style.display = 'block';
+    } else if (forceOpen === false) {
+      box.style.display = 'none';
+    } else {
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+    if (box.style.display === 'block') {
+      const schBox = document.getElementById('districtAddSchoolCollapse');
+      if (schBox) schBox.style.display = 'none';
+    }
   },
 
   async submitDistrictNewBlock() {
@@ -645,6 +655,137 @@ const MonitoringUI = {
     } else {
       alert((res && res.message) || 'Could not create block.');
     }
+  },
+
+  toggleBlockAddSchoolForm(forceOpen = null) {
+    const box = document.getElementById('blockAddSchoolCollapse');
+    if (!box) return;
+    if (forceOpen === true) {
+      box.style.display = 'block';
+    } else if (forceOpen === false) {
+      box.style.display = 'none';
+    } else {
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+  },
+
+  async submitBlockNewSchool() {
+    const nameEl = document.getElementById('blockNewSchoolName');
+    const udiseEl = document.getElementById('blockNewSchoolUdise');
+    const catEl = document.getElementById('blockNewSchoolCategory');
+
+    const schoolName = nameEl?.value?.trim();
+    const udiseCode = udiseEl?.value?.trim();
+    const category = catEl?.value || 'Government Primary School';
+    const blockId = this.currentUser?.block?.id || this.currentUser?.block_id;
+
+    if (!schoolName || !udiseCode) {
+      alert('Please enter both School Name and UDISE Code.');
+      return;
+    }
+    if (!blockId) {
+      alert('Block jurisdiction not found for your account. Please sign in again.');
+      return;
+    }
+
+    const res = await ApiService.createScopedSchool({
+      name: schoolName,
+      udise_code: udiseCode,
+      block_id: Number(blockId),
+      category
+    });
+
+    if (res && res.success) {
+      try { localStorage.removeItem('kuzu_master_schools'); } catch (_) {}
+      if (nameEl) nameEl.value = '';
+      if (udiseEl) udiseEl.value = '';
+      this.toggleBlockAddSchoolForm(false);
+      this.showToast(`✅ ${res.message}`);
+      if (this.loadBlockAdminDashboard) {
+        await this.loadBlockAdminDashboard();
+      }
+    } else {
+      alert((res && res.message) || 'Could not add school.');
+    }
+  },
+
+  toggleDistrictAddSchoolForm(forceOpen = null) {
+    const box = document.getElementById('districtAddSchoolCollapse');
+    if (!box) return;
+    if (forceOpen === true) {
+      box.style.display = 'block';
+    } else if (forceOpen === false) {
+      box.style.display = 'none';
+    } else {
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+    if (box.style.display === 'block') {
+      const blkBox = document.getElementById('districtAddBlockCollapse');
+      if (blkBox) blkBox.style.display = 'none';
+      this.populateDistrictSchoolBlockDropdown();
+    }
+  },
+
+  async populateDistrictSchoolBlockDropdown() {
+    const sel = document.getElementById('distNewSchoolBlock');
+    if (!sel) return;
+    const hierRes = await ApiService.getScopedHierarchy();
+    const blocks = hierRes?.district?.blocks || [];
+    if (!blocks.length) {
+      sel.innerHTML = '<option value="">No blocks found in your district</option>';
+      return;
+    }
+    const prev = sel.value;
+    sel.innerHTML = blocks.map(b => `<option value="${b.id}">${this.escapeHtml(b.name)} (${this.escapeHtml(b.code || '')})</option>`).join('');
+    if (prev && blocks.some(b => String(b.id) === String(prev))) {
+      sel.value = prev;
+    }
+    // Also refresh live District KPI counters
+    const totalSchools = blocks.reduce((acc, b) => acc + (b.schools?.length || 0), 0);
+    const totalTeachers = blocks.reduce((acc, b) => acc + (b.schools || []).reduce((sAcc, s) => sAcc + (s.teachers?.length || 0), 0), 0);
+    const mBlk = document.getElementById('distMetricBlocks');
+    const mSch = document.getElementById('distMetricSchools');
+    const mTch = document.getElementById('distMetricTeachers');
+    if (mBlk) mBlk.textContent = blocks.length;
+    if (mSch) mSch.textContent = totalSchools;
+    if (mTch) mTch.textContent = totalTeachers;
+  },
+
+  async submitDistrictNewSchool() {
+    const blkEl = document.getElementById('distNewSchoolBlock');
+    const nameEl = document.getElementById('distNewSchoolName');
+    const udiseEl = document.getElementById('distNewSchoolUdise');
+    const catEl = document.getElementById('distNewSchoolCategory');
+
+    const blockId = blkEl?.value;
+    const schoolName = nameEl?.value?.trim();
+    const udiseCode = udiseEl?.value?.trim();
+    const category = catEl?.value || 'Government Primary School';
+
+    if (!blockId || !schoolName || !udiseCode) {
+      alert('Please select a Block and enter both School Name and UDISE Code.');
+      return;
+    }
+
+    const res = await ApiService.createScopedSchool({
+      name: schoolName,
+      udise_code: udiseCode,
+      block_id: Number(blockId),
+      category
+    });
+
+    if (res && res.success) {
+      try { localStorage.removeItem('kuzu_master_schools'); } catch (_) {}
+      if (nameEl) nameEl.value = '';
+      if (udiseEl) udiseEl.value = '';
+      this.toggleDistrictAddSchoolForm(false);
+      this.showToast(`✅ ${res.message}`);
+      if (this.loadDistrictAdminDashboard) {
+        await this.loadDistrictAdminDashboard();
+      }
+    } else {
+      alert((res && res.message) || 'Could not add school.');
+    }
   }
 };
 
@@ -653,6 +794,7 @@ const MonitoringUI = {
   if (typeof App === 'undefined') return;
 
   const origLoadSuper = App.loadSuperAdminDashboard?.bind(App);
+  const origLoadDistrict = App.loadDistrictAdminDashboard?.bind(App);
   const origLoadBlock = App.loadBlockAdminDashboard?.bind(App);
   const origLoadSchool = App.loadSchoolAdminDashboard?.bind(App);
   const origLoadTeacher = App.loadTeacherDashboard?.bind(App);
@@ -663,6 +805,13 @@ const MonitoringUI = {
     App.loadSuperAdminDashboard = async function () {
       await origLoadSuper();
       await this.loadMasterStateDashboard();
+    };
+  }
+
+  if (origLoadDistrict) {
+    App.loadDistrictAdminDashboard = async function () {
+      await origLoadDistrict();
+      await this.populateDistrictSchoolBlockDropdown();
     };
   }
 

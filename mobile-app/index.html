@@ -1396,6 +1396,9 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button onclick="document.getElementById('blockAddSchoolCard')?.scrollIntoView({behavior:'smooth'}); App.toggleBlockAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
+                ➕ Add New School
+              </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
                 🔑 My Access & Scope
               </button>
@@ -1585,6 +1588,48 @@
           <div class="stat-metric-card">
             <div id="blockMetricApproved" class="stat-metric-val" style="color:#10B981;">1</div>
             <div class="stat-metric-lbl">Verified Submissions</div>
+          </div>
+        </div>
+
+        <!-- Add New School Under Your Block (Block Admin AEO / CRCC) -->
+        <div id="blockAddSchoolCard" class="card" style="margin-bottom:16px; border-left:4px solid #10B981;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; letter-spacing:0.5px;">🏫 BLOCK SCHOOL ONBOARDING</span>
+              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add Government School Under Your Block</h3>
+              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New schools added here are automatically mapped to your assigned Block and synced immediately with District &amp; DIET dashboards.</p>
+            </div>
+            <button type="button" onclick="App.toggleBlockAddSchoolForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800; font-size:12px;">
+              ➕ Add New School
+            </button>
+          </div>
+
+          <div id="blockAddSchoolCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="blockNewSchoolName">School Name *</label>
+                <input id="blockNewSchoolName" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. GPS Lower Syari">
+              </div>
+              <div>
+                <label class="form-label" for="blockNewSchoolUdise">11-Digit UDISE Code *</label>
+                <input id="blockNewSchoolUdise" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 11040100901">
+              </div>
+              <div>
+                <label class="form-label" for="blockNewSchoolCategory">School Category</label>
+                <select id="blockNewSchoolCategory" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="Government Primary School">Government Primary School (GPS)</option>
+                  <option value="Government Junior High School">Government Junior High School (GJHS)</option>
+                  <option value="Government Secondary School">Government Secondary School (GSS)</option>
+                  <option value="Government Sr. Secondary School">Government Sr. Secondary School (GSSS)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="App.toggleBlockAddSchoolForm(false)" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.submitBlockNewSchool()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
+                💾 Save School to My Block
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1800,8 +1845,11 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddBlockForm();" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800;">
+              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddBlockForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800;">
                 ➕ Add New Block
+              </button>
+              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
+                🏫 Add New School
               </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
                 🔑 My Access & Scope
@@ -2011,17 +2059,22 @@
           </div>
         </div>
 
-        <!-- Corresponding Blocks in this District + Add New Block Under District -->
+        <!-- Corresponding Blocks in this District + Add New Block & School Under District -->
         <div id="districtAddBlockCard" class="card" style="margin-bottom:16px; border-left:4px solid #F59E0B;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-              <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏢 DISTRICT BLOCK GOVERNANCE</span>
-              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add &amp; Manage Educational Blocks Under Your District</h3>
-              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New blocks created here are automatically scoped strictly to your District and synced with DIET State Dashboard.</p>
+              <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏢 DISTRICT BLOCK &amp; SCHOOL GOVERNANCE</span>
+              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add &amp; Manage Blocks &amp; Schools Under Your District</h3>
+              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New blocks and schools created here are scoped strictly to your District and synced with DIET State Dashboard.</p>
             </div>
-            <button type="button" onclick="App.toggleDistrictAddBlockForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800; font-size:12px;">
-              ➕ Add Block Under District
-            </button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" onclick="App.toggleDistrictAddBlockForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800; font-size:12px;">
+                ➕ Add Block Under District
+              </button>
+              <button type="button" onclick="App.toggleDistrictAddSchoolForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800; font-size:12px;">
+                🏫 Add School Under District
+              </button>
+            </div>
           </div>
 
           <div id="districtAddBlockCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(245,158,11,0.35); border-radius:10px; padding:14px;">
@@ -2036,9 +2089,43 @@
               </div>
             </div>
             <div style="display:flex; justify-content:flex-end; gap:8px;">
-              <button type="button" onclick="App.toggleDistrictAddBlockForm()" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.toggleDistrictAddBlockForm(false)" class="task-action-btn-secondary">Cancel</button>
               <button type="button" onclick="App.submitDistrictNewBlock()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
                 💾 Create Block in My District
+              </button>
+            </div>
+          </div>
+
+          <div id="districtAddSchoolCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="distNewSchoolBlock">Select Block in District *</label>
+                <select id="distNewSchoolBlock" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="">Loading blocks...</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" for="distNewSchoolName">School Name *</label>
+                <input id="distNewSchoolName" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. GPS Burtuk">
+              </div>
+              <div>
+                <label class="form-label" for="distNewSchoolUdise">11-Digit UDISE Code *</label>
+                <input id="distNewSchoolUdise" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 11040100902">
+              </div>
+              <div>
+                <label class="form-label" for="distNewSchoolCategory">School Category</label>
+                <select id="distNewSchoolCategory" class="form-input" style="height:36px; font-size:12px;">
+                  <option value="Government Primary School">Government Primary School (GPS)</option>
+                  <option value="Government Junior High School">Government Junior High School (GJHS)</option>
+                  <option value="Government Secondary School">Government Secondary School (GSS)</option>
+                  <option value="Government Sr. Secondary School">Government Sr. Secondary School (GSSS)</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="App.toggleDistrictAddSchoolForm(false)" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.submitDistrictNewSchool()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
+                💾 Save School to District
               </button>
             </div>
           </div>

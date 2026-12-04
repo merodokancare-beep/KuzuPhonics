@@ -1659,6 +1659,19 @@ const ApiService = {
     }
   },
 
+  async createScopedSchool(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/hierarchy/schools`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Unable to add school right now. Please try again.' };
+    }
+  },
+
   async download33BlockProgressCsv() {
     const res = await fetch(`${API_BASE_URL}/monitoring/export-progress`, {
       headers: this.getHeaders()
