@@ -1701,6 +1701,19 @@ const ApiService = {
     }
   },
 
+  async updateMyProfile(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/profile`, {
+        method: 'PUT',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Network error while updating profile. Please try again.' };
+    }
+  },
+
   async download33BlockProgressCsv() {
     const res = await fetch(`${API_BASE_URL}/monitoring/export-progress`, {
       headers: this.getHeaders()

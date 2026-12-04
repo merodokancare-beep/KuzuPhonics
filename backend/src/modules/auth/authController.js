@@ -217,6 +217,60 @@ async function changePassword(req, res) {
   });
 }
 
+// PUT /api/v1/auth/profile
+// Allows ANY authenticated user to update their own display name and mobile number
+// (Role, email, and jurisdictional assignments remain strictly locked)
+async function updateMyProfile(req, res) {
+  const { full_name, phone } = req.body || {};
+  const user = memoryStore.users.find(u => u.id === req.user.id);
+  if (!user) {
+    return res.status(404).json({ success: false, message: 'User account not found.' });
+  }
+
+  const cleanName = typeof full_name === 'string' ? full_name.trim() : '';
+  if (!cleanName || cleanName.length < 2 || cleanName.length > 120) {
+    return res.status(400).json({
+      success: false,
+      message: 'Please provide a valid full name (2 to 120 characters).'
+    });
+  }
+
+  let cleanPhone = user.phone;
+  if (phone !== undefined && phone !== null && String(phone).trim() !== '') {
+    cleanPhone = String(phone).trim();
+    if (!/^[0-9+\-\s]{7,18}$/.test(cleanPhone)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid mobile number (7–18 digits).'
+      });
+    }
+    const dupPhone = memoryStore.users.some(u => u.id !== user.id && u.phone === cleanPhone);
+    if (dupPhone) {
+      return res.status(409).json({
+        success: false,
+        message: 'This mobile number is already registered to another account.'
+      });
+    }
+  }
+
+  const previousName = user.full_name;
+  user.full_name = cleanName;
+  user.phone = cleanPhone;
+
+  rebuildIndexes();
+  saveStore();
+  logAuditEvent(user.id, 'PROFILE_UPDATED', 'users', user.id, {
+    previous_name: previousName,
+    new_name: cleanName
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: 'Profile updated successfully.',
+    user: formatUserProfile(user)
+  });
+}
+
 // POST /api/v1/auth/register-teacher
 // Supports TWO pathways:
 // 1. Registered directly by an authenticated SUPER_ADMIN -> Instant Valid Teacher
@@ -630,6 +684,7 @@ module.exports = {
   login,
   logout,
   changePassword,
+  updateMyProfile,
   registerTeacher,
   verifyTrainingQr,
   getProfile,

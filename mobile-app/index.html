@@ -52,6 +52,11 @@
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+        <!-- Edit Profile Button (Visible to ALL Logged-In Users Across All 5 Roles) -->
+        <button id="headerEditProfileBtn" onclick="App.openEditProfileModal()" style="display:none; background:rgba(15,23,42,0.9); border:1px solid rgba(56,189,248,0.55); color:#BAE6FD; padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; cursor:pointer; align-items:center; gap:4px; box-shadow:0 4px 12px rgba(0,0,0,0.22);" title="Edit your display name and mobile number">
+          <span>✏️</span>
+          <span>Profile</span>
+        </button>
         <!-- Change Password Button (Visible to ALL Logged-In Users Across All 5 Roles) -->
         <button id="headerChangePwdBtn" onclick="App.openChangePasswordModal()" style="display:none; background:rgba(15,23,42,0.9); border:1px solid rgba(99,102,241,0.55); color:#C7D2FE; padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; cursor:pointer; align-items:center; gap:4px; box-shadow:0 4px 12px rgba(0,0,0,0.22);" title="Change your account password">
           <span>🔒</span>
@@ -3829,6 +3834,9 @@
         <!-- Actions Footer -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid var(--border-subtle); padding-top:12px;">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button onclick="App.closeUserAccessModal(); App.openEditProfileModal();" class="task-action-btn-secondary" style="border-color:rgba(56,189,248,0.55); color:#BAE6FD;">
+              ✏️ Edit My Name
+            </button>
             <button onclick="App.closeUserAccessModal(); App.openChangePasswordModal();" class="task-action-btn-secondary" style="border-color:rgba(99,102,241,0.55); color:#C7D2FE;">
               🔒 Change Password
             </button>
@@ -3840,6 +3848,50 @@
             ✓ Return to My Dashboard
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: EDIT MY PROFILE (NAME & MOBILE — ALL ROLES)        -->
+    <!-- ========================================================= -->
+    <div id="editProfileModal" class="modal-overlay">
+      <div class="modal-content" style="max-width:450px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#0284C7,#2563EB); display:flex; align-items:center; justify-content:center; font-size:18px;">✏️</div>
+            <div>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; font-weight:800;">Edit My Profile</h3>
+              <p id="epUserSummary" style="font-size:11px; color:#93C5FD;">Update your display name &amp; contact number</p>
+            </div>
+          </div>
+          <button type="button" onclick="App.closeEditProfileModal()" style="background:none; border:none; color:var(--text-muted); font-size:22px; cursor:pointer;">✕</button>
+        </div>
+
+        <form id="editProfileForm" onsubmit="event.preventDefault(); App.submitEditProfile();">
+          <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 11px; margin-bottom:12px; font-size:11.5px; color:#94A3B8; line-height:1.5;">
+            <div><strong>Login Email (Locked):</strong> <span id="epEmailReadonly" style="color:#E2E8F0;">—</span></div>
+            <div><strong>Assigned Role (Locked):</strong> <span id="epRoleReadonly" style="color:#93C5FD; font-weight:700;">—</span></div>
+          </div>
+
+          <div style="margin-bottom:11px;">
+            <label class="form-label" for="epFullName">Full Name &amp; Designation *</label>
+            <input id="epFullName" type="text" class="form-input" minlength="2" maxlength="120" required placeholder="Enter your full name" style="height:38px; font-size:12.5px;">
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="form-label" for="epPhone">Mobile Number</label>
+            <input id="epPhone" type="text" class="form-input" maxlength="18" placeholder="10-digit mobile number" style="height:38px; font-size:12.5px;">
+          </div>
+
+          <div id="epFeedbackBox" style="display:none; border-radius:8px; padding:9px 11px; margin-bottom:12px; font-size:12px; font-weight:600;"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border-subtle); padding-top:12px;">
+            <button type="button" onclick="App.closeEditProfileModal()" class="task-action-btn-secondary">Cancel</button>
+            <button id="epSubmitBtn" type="submit" class="task-action-btn-primary" style="background:linear-gradient(135deg,#0284C7,#2563EB); padding:8px 18px; font-size:12.5px;">
+              💾 Save Profile
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 

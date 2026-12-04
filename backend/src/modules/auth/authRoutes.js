@@ -26,6 +26,7 @@ router.get('/training-sessions', optionalAuthenticateToken, authController.getTr
 router.post('/logout', authenticateToken, authController.logout);
 router.post('/change-password', authenticateToken, authController.changePassword);
 router.get('/me', authenticateToken, authController.getProfile);
+router.put('/profile', authenticateToken, authController.updateMyProfile);
 router.post('/verify-training-qr', authenticateToken, authController.verifyTrainingQr);
 router.post('/training-sessions', authenticateToken, requireRoles(['SUPER_ADMIN']), authController.createTrainingSession);
 

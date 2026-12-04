@@ -267,8 +267,22 @@ async function runSecurityTests() {
     assert.strictEqual(loginNewPwd.status, 200, 'Login with new password must succeed');
     console.log('✅ [Sec-13] Self-service Change Password, token rotation & old-password invalidation verified.');
 
+    // 14. Self-service Profile Name/Phone Update (Mass-Assignment & Privilege Lock Verification)
+    const profRes = await request('PUT', '/api/v1/auth/profile', {
+      full_name: 'Smt. D. Lepcha (Senior BRCC)',
+      phone: '9800888999',
+      role: 'SUPER_ADMIN',
+      district_id: 2
+    }, loginNewPwd.data.token);
+    assert.strictEqual(profRes.status, 200, 'Authenticated user must be able to update their own name & phone');
+    assert.strictEqual(profRes.data.user.full_name, 'Smt. D. Lepcha (Senior BRCC)');
+    assert.strictEqual(profRes.data.user.phone, '9800888999');
+    assert.strictEqual(profRes.data.user.role, 'BLOCK_ADMIN', 'Self profile update must NEVER escalate role');
+    assert.strictEqual(Number(profRes.data.user.district?.id), 1, 'Self profile update must NEVER alter district_id');
+    console.log('✅ [Sec-14] Self-service profile name/phone update & privilege lock verified.');
+
     console.log('================================================================');
-    console.log('  ALL 13 SECURITY AUDIT VERIFICATION TESTS PASSED!              ');
+    console.log('  ALL 14 SECURITY AUDIT VERIFICATION TESTS PASSED!              ');
     console.log('================================================================');
   } finally {
     server.close();

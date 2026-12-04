@@ -1153,6 +1153,94 @@ const MonitoringUI = {
         submitBtn.textContent = '🔐 Update Password';
       }
     }
+  },
+
+  // ============================================================================
+  // 8. EDIT MY PROFILE MODAL (CHANGE DISPLAY NAME & MOBILE — ALL ROLES)
+  // ============================================================================
+  openEditProfileModal() {
+    if (!this.currentUser) {
+      this.showToast('Please sign in first to edit your profile.');
+      this.showLoginModal();
+      return;
+    }
+    const u = this.currentUser;
+    const summaryEl = document.getElementById('epUserSummary');
+    const emailEl = document.getElementById('epEmailReadonly');
+    const roleEl = document.getElementById('epRoleReadonly');
+    const nameEl = document.getElementById('epFullName');
+    const phoneEl = document.getElementById('epPhone');
+    const fb = document.getElementById('epFeedbackBox');
+
+    if (summaryEl) summaryEl.textContent = `${u.full_name || 'User'} • Self-Service Profile Settings`;
+    if (emailEl) emailEl.textContent = u.email || '—';
+    if (roleEl) roleEl.textContent = u.role || '—';
+    if (nameEl) nameEl.value = u.full_name || '';
+    if (phoneEl) phoneEl.value = u.phone || '';
+    if (fb) {
+      fb.style.display = 'none';
+      fb.textContent = '';
+    }
+
+    document.getElementById('editProfileModal')?.classList.add('active');
+    setTimeout(() => nameEl?.focus(), 80);
+  },
+
+  closeEditProfileModal() {
+    document.getElementById('editProfileModal')?.classList.remove('active');
+  },
+
+  async submitEditProfile() {
+    const nameEl = document.getElementById('epFullName');
+    const phoneEl = document.getElementById('epPhone');
+    const fb = document.getElementById('epFeedbackBox');
+    const submitBtn = document.getElementById('epSubmitBtn');
+
+    const showFeedback = (msg, isSuccess = false) => {
+      if (!fb) return;
+      fb.style.display = 'block';
+      fb.style.background = isSuccess ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)';
+      fb.style.border = isSuccess ? '1px solid rgba(16,185,129,0.45)' : '1px solid rgba(239,68,68,0.45)';
+      fb.style.color = isSuccess ? '#6EE7B7' : '#FCA5A5';
+      fb.textContent = msg;
+    };
+
+    const fullName = nameEl?.value?.trim() || '';
+    const phone = phoneEl?.value?.trim() || '';
+
+    if (fullName.length < 2 || fullName.length > 120) {
+      showFeedback('Please enter a valid full name (2 to 120 characters).');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Saving...';
+    }
+
+    try {
+      const res = await ApiService.updateMyProfile({
+        full_name: fullName,
+        phone: phone || undefined
+      });
+      if (res && res.success && res.user) {
+        this.currentUser = res.user;
+        OfflineStore.setUser(res.user, OfflineStore.getToken());
+        showFeedback('✅ Profile name updated successfully!', true);
+        this.showToast(`✅ Name updated to "${res.user.full_name}"`);
+        if (this.renderUserDashboard) {
+          await this.renderUserDashboard(false);
+        }
+        setTimeout(() => this.closeEditProfileModal(), 900);
+      } else {
+        showFeedback((res && res.message) || 'Could not update profile. Please try again.');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '💾 Save Profile';
+      }
+    }
   }
 };
 

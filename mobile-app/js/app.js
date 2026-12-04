@@ -134,6 +134,7 @@ const App = {
     const adminScopeBadge = document.getElementById('headerAdminScopeBadge');
     const notifBtn = document.getElementById('headerNotifBtn');
     const changePwdBtn = document.getElementById('headerChangePwdBtn');
+    const editProfileBtn = document.getElementById('headerEditProfileBtn');
 
     if (rolePill) rolePill.textContent = 'KIDS HOME';
     if (headerSub) headerSub.textContent = 'Kids Phonics Wonderland • Select Role to Login';
@@ -141,6 +142,7 @@ const App = {
     if (adminScopeBadge) adminScopeBadge.style.display = 'none';
     if (notifBtn) notifBtn.style.display = 'none';
     if (changePwdBtn) changePwdBtn.style.display = 'none';
+    if (editProfileBtn) editProfileBtn.style.display = 'none';
   },
 
   playKidsBubbleSound(symbol, speechText, freq = 440) {
@@ -248,9 +250,11 @@ const App = {
     const adminScopeBadge = document.getElementById('headerAdminScopeBadge');
     const notifBtn = document.getElementById('headerNotifBtn');
     const changePwdBtn = document.getElementById('headerChangePwdBtn');
+    const editProfileBtn = document.getElementById('headerEditProfileBtn');
 
     if (rolePill) rolePill.textContent = user.role;
     if (changePwdBtn) changePwdBtn.style.display = 'inline-flex';
+    if (editProfileBtn) editProfileBtn.style.display = 'inline-flex';
 
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
