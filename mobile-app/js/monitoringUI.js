@@ -786,6 +786,122 @@ const MonitoringUI = {
     } else {
       alert((res && res.message) || 'Could not add school.');
     }
+  },
+
+  // ============================================================================
+  // 7. CHANGE PASSWORD MODAL (AVAILABLE TO ALL LOGGED-IN ROLES)
+  // ============================================================================
+  openChangePasswordModal() {
+    if (!this.currentUser) {
+      this.showToast('Please sign in first to change your password.');
+      this.showLoginModal();
+      return;
+    }
+    const summaryEl = document.getElementById('cpUserSummary');
+    if (summaryEl) {
+      const name = this.currentUser.full_name || 'Authenticated User';
+      const email = this.currentUser.email || this.currentUser.phone || '';
+      summaryEl.textContent = `${name} (${this.currentUser.role})${email ? ' • ' + email : ''}`;
+    }
+    ['cpCurrentPassword', 'cpNewPassword', 'cpConfirmPassword'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = '';
+        el.type = 'password';
+      }
+    });
+    const fb = document.getElementById('cpFeedbackBox');
+    if (fb) {
+      fb.style.display = 'none';
+      fb.textContent = '';
+    }
+    document.getElementById('changePasswordModal')?.classList.add('active');
+    setTimeout(() => document.getElementById('cpCurrentPassword')?.focus(), 80);
+  },
+
+  closeChangePasswordModal() {
+    document.getElementById('changePasswordModal')?.classList.remove('active');
+  },
+
+  togglePasswordFieldVisibility(inputId, btnEl) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    if (input.type === 'password') {
+      input.type = 'text';
+      if (btnEl) btnEl.textContent = '🙈';
+    } else {
+      input.type = 'password';
+      if (btnEl) btnEl.textContent = '👁️';
+    }
+  },
+
+  async submitChangePassword() {
+    const currEl = document.getElementById('cpCurrentPassword');
+    const newEl = document.getElementById('cpNewPassword');
+    const confEl = document.getElementById('cpConfirmPassword');
+    const fb = document.getElementById('cpFeedbackBox');
+    const submitBtn = document.getElementById('cpSubmitBtn');
+
+    const showFeedback = (msg, isSuccess = false) => {
+      if (!fb) return;
+      fb.style.display = 'block';
+      fb.style.background = isSuccess ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.16)';
+      fb.style.border = isSuccess ? '1px solid rgba(16,185,129,0.45)' : '1px solid rgba(239,68,68,0.45)';
+      fb.style.color = isSuccess ? '#6EE7B7' : '#FCA5A5';
+      fb.textContent = msg;
+    };
+
+    const currentPassword = currEl?.value || '';
+    const newPassword = newEl?.value || '';
+    const confirmPassword = confEl?.value || '';
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      showFeedback('Please fill in all three password fields.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showFeedback('New Password and Confirm New Password do not match.');
+      return;
+    }
+    if (newPassword === currentPassword) {
+      showFeedback('New password must be different from your current password.');
+      return;
+    }
+    if (
+      newPassword.length < 8 ||
+      newPassword.length > 128 ||
+      !/[A-Z]/.test(newPassword) ||
+      !/[a-z]/.test(newPassword) ||
+      !/[0-9]/.test(newPassword) ||
+      !/[^A-Za-z0-9]/.test(newPassword)
+    ) {
+      showFeedback('Password must be 8+ characters with uppercase, lowercase, a number, and a special character.');
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Updating...';
+    }
+
+    try {
+      const res = await ApiService.changePassword(currentPassword, newPassword);
+      if (res && res.success) {
+        if (res.token && this.currentUser) {
+          OfflineStore.setUser(this.currentUser, res.token);
+        }
+        showFeedback('✅ Password updated successfully! Your session remains active with a fresh secure token.', true);
+        this.showToast('🔐 Password updated securely! Use your new password next time you sign in.');
+        setTimeout(() => this.closeChangePasswordModal(), 1200);
+      } else {
+        showFeedback((res && res.message) || 'Could not update password. Please verify your current password.');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🔐 Update Password';
+      }
+    }
   }
 };
 

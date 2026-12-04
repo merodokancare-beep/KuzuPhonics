@@ -51,7 +51,12 @@
           <p id="headerJurisdictionSub">DIET Gangtok • Government of Sikkim</p>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end;">
+        <!-- Change Password Button (Visible to ALL Logged-In Users Across All 5 Roles) -->
+        <button id="headerChangePwdBtn" onclick="App.openChangePasswordModal()" style="display:none; background:rgba(15,23,42,0.9); border:1px solid rgba(99,102,241,0.55); color:#C7D2FE; padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; cursor:pointer; align-items:center; gap:4px; box-shadow:0 4px 12px rgba(0,0,0,0.22);" title="Change your account password">
+          <span>🔒</span>
+          <span>Password</span>
+        </button>
         <!-- Notification Bell Button with Unseen Count Badge -->
         <button id="headerNotifBtn" onclick="App.openNotificationsModal('ALL')" style="display:none; position:relative; background:rgba(30,41,59,0.9); border:1px solid rgba(251,191,36,0.45); color:#FDE047; padding:6px 11px; border-radius:999px; font-size:12px; font-weight:800; cursor:pointer; align-items:center; gap:5px; box-shadow:0 4px 12px rgba(0,0,0,0.25);" title="View Unseen Notifications & What's New">
           <span>🔔</span>
@@ -3702,13 +3707,77 @@
 
         <!-- Actions Footer -->
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; border-top:1px solid var(--border-subtle); padding-top:12px;">
-          <button onclick="App.showLoginModal(); App.closeUserAccessModal();" class="task-action-btn-secondary">
-            🔄 Switch Account
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button onclick="App.closeUserAccessModal(); App.openChangePasswordModal();" class="task-action-btn-secondary" style="border-color:rgba(99,102,241,0.55); color:#C7D2FE;">
+              🔒 Change Password
+            </button>
+            <button onclick="App.showLoginModal(); App.closeUserAccessModal();" class="task-action-btn-secondary">
+              🔄 Switch Account
+            </button>
+          </div>
           <button onclick="App.closeUserAccessModal();" class="task-action-btn-primary">
             ✓ Return to My Dashboard
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: CHANGE ACCOUNT PASSWORD (AVAILABLE TO ALL ROLES)   -->
+    <!-- ========================================================= -->
+    <div id="changePasswordModal" class="modal-overlay">
+      <div class="modal-content" style="max-width:460px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:38px; height:38px; border-radius:10px; background:linear-gradient(135deg,#4F46E5,#7C3AED); display:flex; align-items:center; justify-content:center; font-size:18px;">🔐</div>
+            <div>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; font-weight:800;">Change Account Password</h3>
+              <p id="cpUserSummary" style="font-size:11px; color:#93C5FD;">Signed-in User • Secure Credential Update</p>
+            </div>
+          </div>
+          <button type="button" onclick="App.closeChangePasswordModal()" style="background:none; border:none; color:var(--text-muted); font-size:22px; cursor:pointer;">✕</button>
+        </div>
+
+        <form id="changePasswordForm" onsubmit="event.preventDefault(); App.submitChangePassword();">
+          <div style="margin-bottom:11px;">
+            <label class="form-label" for="cpCurrentPassword">Current Password *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="cpCurrentPassword" type="password" class="form-input" autocomplete="current-password" placeholder="Enter your current password" required style="flex:1; height:38px; font-size:12.5px;">
+              <button type="button" onclick="App.togglePasswordFieldVisibility('cpCurrentPassword', this)" style="height:38px; padding:0 10px; border-radius:8px; background:rgba(30,41,59,0.9); border:1px solid var(--border-subtle); color:#CBD5E1; font-size:12px; cursor:pointer;" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:11px;">
+            <label class="form-label" for="cpNewPassword">New Password *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="cpNewPassword" type="password" class="form-input" autocomplete="new-password" placeholder="Create a strong new password" required style="flex:1; height:38px; font-size:12.5px;">
+              <button type="button" onclick="App.togglePasswordFieldVisibility('cpNewPassword', this)" style="height:38px; padding:0 10px; border-radius:8px; background:rgba(30,41,59,0.9); border:1px solid var(--border-subtle); color:#CBD5E1; font-size:12px; cursor:pointer;" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="form-label" for="cpConfirmPassword">Confirm New Password *</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input id="cpConfirmPassword" type="password" class="form-input" autocomplete="new-password" placeholder="Re-enter your new password" required style="flex:1; height:38px; font-size:12.5px;">
+              <button type="button" onclick="App.togglePasswordFieldVisibility('cpConfirmPassword', this)" style="height:38px; padding:0 10px; border-radius:8px; background:rgba(30,41,59,0.9); border:1px solid var(--border-subtle); color:#CBD5E1; font-size:12px; cursor:pointer;" title="Show/Hide Password">👁️</button>
+            </div>
+          </div>
+
+          <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(99,102,241,0.3); border-radius:8px; padding:9px 11px; margin-bottom:12px; font-size:11px; color:#94A3B8; line-height:1.45;">
+            <strong style="color:#C7D2FE;">Password Rules (CERT-In / NIC Standard):</strong><br>
+            • Minimum 8 characters (max 128)<br>
+            • At least 1 uppercase letter (A–Z), 1 lowercase letter (a–z), 1 number (0–9), and 1 special character (@, #, !, %, etc.)
+          </div>
+
+          <div id="cpFeedbackBox" style="display:none; border-radius:8px; padding:9px 11px; margin-bottom:12px; font-size:12px; font-weight:600;"></div>
+
+          <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--border-subtle); padding-top:12px;">
+            <button type="button" onclick="App.closeChangePasswordModal()" class="task-action-btn-secondary">Cancel</button>
+            <button id="cpSubmitBtn" type="submit" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#7C3AED); padding:8px 18px; font-size:12.5px;">
+              🔐 Update Password
+            </button>
+          </div>
+        </form>
       </div>
     </div>
 

@@ -1672,6 +1672,22 @@ const ApiService = {
     }
   },
 
+  async changePassword(currentPassword, newPassword) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/change-password`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Network error while updating password. Please try again.' };
+    }
+  },
+
   async download33BlockProgressCsv() {
     const res = await fetch(`${API_BASE_URL}/monitoring/export-progress`, {
       headers: this.getHeaders()

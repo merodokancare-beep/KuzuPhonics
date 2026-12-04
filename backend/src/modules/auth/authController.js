@@ -176,6 +176,13 @@ async function changePassword(req, res) {
     });
   }
 
+  if (current_password === new_password) {
+    return res.status(400).json({
+      success: false,
+      message: 'New password must be different from your current password.'
+    });
+  }
+
   const strength = validatePasswordStrength(new_password);
   if (!strength.valid) {
     return res.status(400).json({ success: false, message: strength.message });

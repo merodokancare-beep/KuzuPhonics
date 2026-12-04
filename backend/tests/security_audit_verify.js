@@ -228,8 +228,47 @@ async function runSecurityTests() {
     assert.strictEqual(healthRes.headers['x-powered-by'], undefined, 'X-Powered-By header must be removed');
     console.log('✅ [Sec-12] OWASP/CERT-In HTTP security headers verified & X-Powered-By suppressed.');
 
+    // 13. Self-service Change Password for logged-in users (with token rotation & old-password rejection)
+    const cpWrong = await request('POST', '/api/v1/auth/change-password', {
+      current_password: 'WrongPassword@99',
+      new_password: 'SikkimNew#2026'
+    }, loginBlock.data.token);
+    assert.strictEqual(cpWrong.status, 401, 'Wrong current password must be rejected');
+
+    const cpSame = await request('POST', '/api/v1/auth/change-password', {
+      current_password: 'Kuzu@123',
+      new_password: 'Kuzu@123'
+    }, loginBlock.data.token);
+    assert.strictEqual(cpSame.status, 400, 'Reusing the same password must be rejected');
+
+    const cpOk = await request('POST', '/api/v1/auth/change-password', {
+      current_password: 'Kuzu@123',
+      new_password: 'SikkimNew#2026'
+    }, loginBlock.data.token);
+    assert.strictEqual(cpOk.status, 200, 'Valid password change must succeed');
+    assert.ok(cpOk.data.token, 'Fresh JWT must be returned after password change');
+
+    const oldTokCheck = await request('GET', '/api/v1/auth/me', null, loginBlock.data.token);
+    assert.strictEqual(oldTokCheck.status, 401, 'Old JWT must be revoked after password change');
+
+    const newTokCheck = await request('GET', '/api/v1/auth/me', null, cpOk.data.token);
+    assert.strictEqual(newTokCheck.status, 200, 'Fresh JWT returned on password change must work immediately');
+
+    const loginOldPwd = await request('POST', '/api/v1/auth/login', {
+      identifier: 'block.gangtok@sikkim.gov.in',
+      password: 'Kuzu@123'
+    });
+    assert.strictEqual(loginOldPwd.status, 401, 'Login with old password must fail after change');
+
+    const loginNewPwd = await request('POST', '/api/v1/auth/login', {
+      identifier: 'block.gangtok@sikkim.gov.in',
+      password: 'SikkimNew#2026'
+    });
+    assert.strictEqual(loginNewPwd.status, 200, 'Login with new password must succeed');
+    console.log('✅ [Sec-13] Self-service Change Password, token rotation & old-password invalidation verified.');
+
     console.log('================================================================');
-    console.log('  ALL 12 SECURITY AUDIT VERIFICATION TESTS PASSED!              ');
+    console.log('  ALL 13 SECURITY AUDIT VERIFICATION TESTS PASSED!              ');
     console.log('================================================================');
   } finally {
     server.close();
