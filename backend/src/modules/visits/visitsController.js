@@ -139,15 +139,20 @@ async function createVisit(req, res) {
   const {
     school_id,
     visit_date,
+    visit_purpose,
     monthly_activity_status,
     findings_experience,
+    checklist_8,
+    challenges_observed,
+    academic_support_provided,
+    remarks_followup,
     photos
   } = req.body;
 
-  if (!school_id || !findings_experience) {
+  if (!school_id || (!findings_experience && !checklist_8 && !remarks_followup)) {
     return res.status(400).json({
       success: false,
-      message: 'school_id and findings_experience are mandatory.'
+      message: 'school_id and visit observations or 8-point checklist are mandatory.'
     });
   }
 
@@ -174,6 +179,24 @@ async function createVisit(req, res) {
   const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(school.block_id));
   const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(school.district_id));
 
+  const validTri = new Set(['YES', 'NO', 'PARTIALLY']);
+  const rawC8 = (checklist_8 && typeof checklist_8 === 'object') ? checklist_8 : {};
+  const normalizedChecklist8 = {
+    activities_regular: validTri.has(String(rawC8.activities_regular || '').toUpperCase()) ? String(rawC8.activities_regular).toUpperCase() : 'YES',
+    calendar_aligned: validTri.has(String(rawC8.calendar_aligned || '').toUpperCase()) ? String(rawC8.calendar_aligned).toUpperCase() : 'YES',
+    tlm_utilized: validTri.has(String(rawC8.tlm_utilized || '').toUpperCase()) ? String(rawC8.tlm_utilized).toUpperCase() : 'YES',
+    children_participating: validTri.has(String(rawC8.children_participating || '').toUpperCase()) ? String(rawC8.children_participating).toUpperCase() : 'YES',
+    progress_records: validTri.has(String(rawC8.progress_records || '').toUpperCase()) ? String(rawC8.progress_records).toUpperCase() : 'YES',
+    head_observations: validTri.has(String(rawC8.head_observations || '').toUpperCase()) ? String(rawC8.head_observations).toUpperCase() : 'YES',
+    fortnightly_discussions: validTri.has(String(rawC8.fortnightly_discussions || '').toUpperCase()) ? String(rawC8.fortnightly_discussions).toUpperCase() : 'YES',
+    evidence_uploaded: validTri.has(String(rawC8.evidence_uploaded || '').toUpperCase()) ? String(rawC8.evidence_uploaded).toUpperCase() : 'YES'
+  };
+
+  const visitDateVal = visit_date || new Date().toISOString().split('T')[0];
+  const dtObj = new Date(visitDateVal);
+  const monthLabel = Number.isNaN(dtObj.getTime()) ? 'December 2026' : dtObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const combinedFindings = String(findings_experience || remarks_followup || academic_support_provided || 'Periodical Kuzu Phonics academic monitoring visit completed.').trim();
+
   const newVisit = {
     id: `v-${Date.now().toString().slice(-8)}`,
     block_admin_id: user.id,
@@ -186,9 +209,15 @@ async function createVisit(req, res) {
     block_name: block ? block.name : '',
     district_id: school.district_id,
     district_name: district ? district.name : '',
-    visit_date: visit_date || new Date().toISOString().split('T')[0],
+    visit_date: visitDateVal,
+    month: monthLabel,
+    visit_purpose: String(visit_purpose || 'Monthly Kuzu Phonics Academic Monitoring & Mentoring').trim(),
     monthly_activity_status: (monthly_activity_status || 'COMPLETED').toUpperCase(),
-    findings_experience: String(findings_experience).trim(),
+    checklist_8: normalizedChecklist8,
+    challenges_observed: String(challenges_observed || '').trim(),
+    academic_support_provided: String(academic_support_provided || '').trim(),
+    remarks_followup: String(remarks_followup || '').trim(),
+    findings_experience: combinedFindings,
     photos: cleanPhotos,
     created_at: new Date().toISOString()
   };
@@ -197,6 +226,39 @@ async function createVisit(req, res) {
     memoryStore.school_visits = [];
   }
   memoryStore.school_visits.unshift(newVisit);
+
+  // Auto-log observed challenge into two-way challenges tracker for follow-up
+  if (newVisit.challenges_observed && newVisit.challenges_observed.length >= 5 && !/^none$/i.test(newVisit.challenges_observed)) {
+    if (!Array.isArray(memoryStore.implementation_challenges)) memoryStore.implementation_challenges = [];
+    memoryStore.implementation_challenges.unshift({
+      id: `chg-vis-${Date.now().toString().slice(-8)}`,
+      reported_by_id: user.id,
+      reported_by_name: user.full_name,
+      reported_by_role: user.role,
+      school_id: school.id,
+      school_name: school.name,
+      block_id: school.block_id,
+      block_name: block ? block.name : '',
+      district_id: school.district_id,
+      district_name: district ? district.name : '',
+      grade: 'ALL',
+      month: monthLabel,
+      category: 'Block Visit Observation',
+      challenge_text: newVisit.challenges_observed,
+      support_required: newVisit.remarks_followup || 'Follow-up academic support required',
+      status: 'OPEN',
+      responses: newVisit.academic_support_provided ? [{
+        id: `resp-vis-${Date.now().toString().slice(-6)}`,
+        responder_id: user.id,
+        responder_name: user.full_name,
+        responder_role: user.role,
+        feedback_text: `Onsite support provided: ${newVisit.academic_support_provided}`,
+        created_at: new Date().toISOString()
+      }] : [],
+      created_at: new Date().toISOString(),
+      resolved_at: null
+    });
+  }
 
   // Real-time notification to Super Admin and District Admin
   if (!memoryStore.notifications) memoryStore.notifications = [];

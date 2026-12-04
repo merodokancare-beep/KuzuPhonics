@@ -1,0 +1,735 @@
+// ==============================================================================
+// KUZU PHONICS: CLIENT FUNCTIONAL EXPECTATIONS MONITORING UI MODULE
+// Implements 33-Block DIET State Dashboard, Block 8-Point Checklist & Monthly
+// Reports, School Head Monthly Review / Observations / Fortnightly Discussions,
+// Teacher Weekly Activity Calendar, and Two-Way Challenge Handholding Tracker.
+// Keeps District Admin dashboard 100% intact.
+// ==============================================================================
+
+const MonitoringUI = {
+  _stateDashboardCache: null,
+  _teacherWeeklyDraft: [
+    { key: 'listening', label: 'Listening and sound discrimination', status: 'COMPLETED' },
+    { key: 'rhyming', label: 'Rhyming activities', status: 'COMPLETED' },
+    { key: 'letter_sound', label: 'Letter sound activities', status: 'PENDING' },
+    { key: 'blending', label: 'Blending and segmenting', status: 'PENDING' },
+    { key: 'revision', label: 'Revision through games and activities', status: 'PENDING' }
+  ],
+  _schoolHeadEvidencePhotos: [],
+
+  _esc(str) {
+    if (this.escapeHtml) return this.escapeHtml(str);
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  _statusBadge(status) {
+    const s = String(status || 'PENDING').toUpperCase();
+    if (s === 'COMPLETED' || s === 'RESOLVED' || s === 'YES') {
+      return `<span style="background:rgba(16,185,129,0.2); color:#34D399; border:1px solid rgba(16,185,129,0.45); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">● ${this._esc(s)}</span>`;
+    }
+    if (s === 'PARTIAL' || s === 'PARTIALLY' || s === 'PARTIALLY COMPLETED' || s === 'IN_PROGRESS') {
+      return `<span style="background:rgba(245,158,11,0.2); color:#FBBF24; border:1px solid rgba(245,158,11,0.45); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">◐ ${this._esc(s)}</span>`;
+    }
+    return `<span style="background:rgba(239,68,68,0.2); color:#F87171; border:1px solid rgba(239,68,68,0.45); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">○ ${this._esc(s)}</span>`;
+  },
+
+  // ============================================================================
+  // 1. MASTER USER (DIET LEVEL) — STATE IMPLEMENTATION DASHBOARD (33 BLOCKS)
+  // ============================================================================
+  async loadMasterStateDashboard() {
+    const filters = {
+      diet: document.getElementById('sdFilterDiet')?.value || 'all',
+      district_id: document.getElementById('sdFilterDistrict')?.value || 'all',
+      block_id: document.getElementById('sdFilterBlock')?.value || 'all',
+      school_id: document.getElementById('sdFilterSchool')?.value || 'all',
+      grade: document.getElementById('sdFilterGrade')?.value || 'all',
+      month: document.getElementById('sdFilterMonth')?.value || 'all'
+    };
+
+    const data = await ApiService.getStateMonitoringDashboard(filters);
+    if (!data || !data.success) return;
+    this._stateDashboardCache = data;
+
+    // Populate the 6 filter dropdowns once (preserving selected values)
+    const populateSelect = (id, items, defaultLabel, valueKey, textKey) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value || 'all';
+      el.innerHTML = `<option value="all">${defaultLabel}</option>` + items.map(it => {
+        const val = typeof it === 'string' ? it : it[valueKey];
+        const lbl = typeof it === 'string' ? it : it[textKey];
+        return `<option value="${this._esc(val)}">${this._esc(lbl)}</option>`;
+      }).join('');
+      if ([...el.options].some(o => o.value === prev)) el.value = prev;
+    };
+
+    if (data.filters) {
+      populateSelect('sdFilterDiet', data.filters.diets, 'All DIETs (Statewide)');
+      populateSelect('sdFilterDistrict', data.filters.districts, 'All 6 Districts', 'id', 'name');
+      populateSelect('sdFilterBlock', data.filters.blocks, 'All 33 Blocks', 'id', 'name');
+      populateSelect('sdFilterSchool', data.filters.schools, 'All Schools', 'id', 'name');
+      populateSelect('sdFilterGrade', data.filters.grades, 'All Grades (Nursery/LKG/UKG)');
+      populateSelect('sdFilterMonth', data.filters.months, 'All Months');
+    }
+
+    // Update top 4 headline KPIs
+    const s = data.summary || {};
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('sdKpiTotalBlocks', s.totalBlocks ?? 33);
+    setTxt('sdKpiBlocksReporting', `${s.blocksReporting ?? 0}/${s.totalBlocks ?? 33}`);
+    setTxt('sdKpiSchoolVisits', s.schoolVisitsThisMonth ?? 0);
+    setTxt('sdKpiChallengesOpen', s.challengesRequiringSupport ?? 0);
+    setTxt('superMetricBlocks', s.totalBlocks ?? 33);
+
+    // Render 5 Monthly Implementation Progress Bars
+    const m = data.monthlyStatus || {};
+    const bars = [
+      { label: 'Teachers completing prescribed activities', pct: m.teachersCompletingActivitiesPct || 0, color: '#10B981' },
+      { label: 'School Heads conducting classroom observations', pct: m.headsConductingObservationsPct || 0, color: '#38BDF8' },
+      { label: 'School Heads conducting fortnightly discussions', pct: m.headsConductingDiscussionsPct || 0, color: '#A78BFA' },
+      { label: 'Blocks submitting monthly reports', pct: m.blocksSubmittingReportsPct || 0, color: '#F59E0B' },
+      { label: 'Teachers uploading learning evidence', pct: m.teachersUploadingEvidencePct || 0, color: '#EC4899' }
+    ];
+    const barsEl = document.getElementById('sdMonthlyBarsContainer');
+    if (barsEl) {
+      barsEl.innerHTML = bars.map(b => {
+        const barColor = b.pct >= 75 ? '#10B981' : (b.pct >= 40 ? '#F59E0B' : '#EF4444');
+        return `
+          <div style="margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+              <span style="color:#E2E8F0; font-weight:600;">${this._esc(b.label)}</span>
+              <strong style="color:${barColor};">${b.pct}%</strong>
+            </div>
+            <div style="height:8px; background:rgba(148,163,184,0.18); border-radius:999px; overflow:hidden;">
+              <div style="width:${b.pct}%; height:100%; background:${barColor}; border-radius:999px; transition:width 0.4s ease;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Automatic Pending Reminders
+    const remEl = document.getElementById('sdPendingReminders');
+    if (remEl) {
+      const rems = data.pendingReminders || [];
+      remEl.innerHTML = rems.length
+        ? rems.map(r => `<div style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); border-radius:8px; padding:8px 12px; font-size:11.5px; color:#FDE68A;">⏰ ${this._esc(r.text)}</div>`).join('')
+        : `<div style="background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:8px 12px; font-size:11.5px; color:#6EE7B7;">✅ All monitored blocks and schools are up to date for this filter.</div>`;
+    }
+
+    // 33-Block Consolidated Table
+    const blkTableEl = document.getElementById('sdBlocksSummaryBody');
+    if (blkTableEl) {
+      const rows = data.blockWiseSummary || [];
+      blkTableEl.innerHTML = rows.map(b => `
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.12);">
+          <td style="padding:8px; font-weight:700; color:#F8FAFC;">${this._esc(b.blockName)} <span style="font-size:10px; color:#94A3B8;">(${this._esc(b.blockCode)})</span></td>
+          <td style="padding:8px; color:#CBD5E1;">${this._esc(b.districtName)}</td>
+          <td style="padding:8px; color:#93C5FD; font-size:11px;">${this._esc(b.dietName)}</td>
+          <td style="padding:8px; text-align:center; color:#F8FAFC;">${b.visitsCount}</td>
+          <td style="padding:8px; text-align:center; color:#38BDF8;">${b.schoolHeadObservations}</td>
+          <td style="padding:8px; text-align:center; color:#C084FC;">${b.fortnightlyDiscussions}</td>
+          <td style="padding:8px; text-align:center;">${b.monthlyReportSubmitted ? '✅ Yes' : '⏳ Pending'}</td>
+          <td style="padding:8px; text-align:center; color:${b.openChallengesCount > 0 ? '#FCA5A5' : '#6EE7B7'}; font-weight:700;">${b.openChallengesCount}</td>
+          <td style="padding:8px; text-align:center;">${this._statusBadge(b.status)}</td>
+        </tr>
+      `).join('');
+    }
+
+    // Render Challenges & Academic Handholding Desk (Master User)
+    this.renderChallengesList('sdChallengesList', data.challenges || [], true);
+
+    // Render School Head Reviews & Block Consolidated Reports summary for Master User
+    const reviewsEl = document.getElementById('sdSchoolAndBlockReportsList');
+    if (reviewsEl) {
+      const bReports = (data.blockReports || []).slice(0, 6);
+      const sReviews = (data.schoolReviews || []).slice(0, 6);
+      let html = '';
+      if (bReports.length) {
+        html += `<div style="margin-bottom:10px;"><strong style="font-size:12px; color:#34D399;">📦 Block Consolidated Monthly Reports (${bReports.length})</strong></div>`;
+        html += bReports.map(r => `
+          <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+              <strong style="color:#F8FAFC;">${this._esc(r.block_name)} • ${this._esc(r.month)}</strong>
+              <span style="color:#6EE7B7; font-size:11px;">${r.total_visits_in_month} visits • ${r.schools_covered} schools</span>
+            </div>
+            <p style="color:#CBD5E1; margin-top:4px;"><strong>Observations:</strong> ${this._esc(r.key_observations)}</p>
+            <p style="color:#93C5FD; margin-top:2px;"><strong>Handholding:</strong> ${this._esc(r.academic_handholding_summary || '—')}</p>
+            <p style="color:#FDE68A; margin-top:2px;"><strong>Recommendations:</strong> ${this._esc(r.recommendations || '—')}</p>
+          </div>
+        `).join('');
+      }
+      if (sReviews.length) {
+        html += `<div style="margin:12px 0 8px;"><strong style="font-size:12px; color:#38BDF8;">🏫 School Head Observations & Fortnightly Discussions (${sReviews.length})</strong></div>`;
+        html += sReviews.map(r => `
+          <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.28); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+              <strong style="color:#F8FAFC;">${this._esc(r.school_name)} • ${this._esc(r.month)}</strong>
+              <span style="color:#7DD3FC; font-size:11px;">👁️ ${r.classroom_observations_count} Observations • 💬 ${r.fortnightly_discussions_count} Discussions</span>
+            </div>
+            <p style="color:#CBD5E1; margin-top:4px;"><strong>Fortnightly Discussion Points:</strong> ${this._esc(r.fortnightly_discussion_notes || '—')}</p>
+            <p style="color:#FCA5A5; margin-top:2px;"><strong>Support Needed:</strong> ${this._esc(r.support_required || 'None')}</p>
+          </div>
+        `).join('');
+      }
+      reviewsEl.innerHTML = html || `<p style="font-size:12px; color:#94A3B8;">No consolidated reports match the selected filter yet.</p>`;
+    }
+  },
+
+  resetStateDashboardFilters() {
+    ['sdFilterDiet', 'sdFilterDistrict', 'sdFilterBlock', 'sdFilterSchool', 'sdFilterGrade', 'sdFilterMonth'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = 'all';
+    });
+    this.loadMasterStateDashboard();
+  },
+
+  async export33BlockProgressCsv() {
+    try {
+      await ApiService.download33BlockProgressCsv();
+      this.showToast('📥 33-Block Consolidated Progress CSV downloaded!');
+    } catch (err) {
+      alert('Failed to download progress CSV report.');
+    }
+  },
+
+  printStateProgressPdf() {
+    const data = this._stateDashboardCache;
+    if (!data) {
+      window.print();
+      return;
+    }
+    const s = data.summary || {};
+    const m = data.monthlyStatus || {};
+    const rowsHtml = (data.blockWiseSummary || []).map(b => `
+      <tr>
+        <td>${this._esc(b.blockName)}</td>
+        <td>${this._esc(b.districtName)}</td>
+        <td>${this._esc(b.dietName)}</td>
+        <td>${b.visitsCount}</td>
+        <td>${b.schoolHeadObservations}</td>
+        <td>${b.fortnightlyDiscussions}</td>
+        <td>${b.monthlyReportSubmitted ? 'Yes' : 'Pending'}</td>
+        <td>${b.openChallengesCount}</td>
+        <td>${this._esc(b.status)}</td>
+      </tr>
+    `).join('');
+    const w = window.open('', '_blank', 'width=1000,height=750');
+    if (!w) { window.print(); return; }
+    w.document.write(`<!DOCTYPE html><html><head><title>Kuzu Phonics State Progress Report</title><style>
+      body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}
+      h1{margin:0 0 4px;font-size:20px} .sub{color:#475569;margin-bottom:16px;font-size:13px}
+      .kpis{display:flex;gap:12px;margin-bottom:16px} .kpi{flex:1;border:1px solid #cbd5e1;border-radius:8px;padding:10px}
+      table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}
+      th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left} th{background:#f1f5f9}
+    </style></head><body>
+      <h1>Kuzu Phonics — Statewide Implementation Progress Report (DIET Gangtok, Govt. of Sikkim)</h1>
+      <div class="sub">Generated on ${new Date().toLocaleString()} • Covers all ${s.totalBlocks} Blocks</div>
+      <div class="kpis">
+        <div class="kpi"><strong>Total Blocks:</strong> ${s.totalBlocks}</div>
+        <div class="kpi"><strong>Blocks Reporting:</strong> ${s.blocksReporting}/${s.totalBlocks}</div>
+        <div class="kpi"><strong>School Visits:</strong> ${s.schoolVisitsThisMonth}</div>
+        <div class="kpi"><strong>Open Challenges:</strong> ${s.challengesRequiringSupport}</div>
+      </div>
+      <p style="font-size:12px;"><strong>Monthly Status:</strong> Teachers Activities: ${m.teachersCompletingActivitiesPct}% | Head Observations: ${m.headsConductingObservationsPct}% | Fortnightly Discussions: ${m.headsConductingDiscussionsPct}% | Block Reports: ${m.blocksSubmittingReportsPct}% | Learning Evidence: ${m.teachersUploadingEvidencePct}%</p>
+      <table><thead><tr><th>Block</th><th>District</th><th>DIET</th><th>Visits</th><th>Head Obs.</th><th>Discussions</th><th>Monthly Report</th><th>Open Challenges</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <script>window.onload=function(){window.print();}</script>
+    </body></html>`);
+    w.document.close();
+  },
+
+  // ============================================================================
+  // 2. SHARED TWO-WAY CHALLENGES & ACADEMIC SUPPORT RENDERER
+  // ============================================================================
+  renderChallengesList(containerId, challenges, canRespond = false) {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    if (!challenges || !challenges.length) {
+      el.innerHTML = `<p style="font-size:12px; color:#94A3B8;">No challenges logged in this scope yet.</p>`;
+      return;
+    }
+
+    el.innerHTML = challenges.map(c => {
+      const responsesHtml = (c.responses || []).map(r => `
+        <div style="margin-top:6px; padding:7px 10px; background:rgba(16,185,129,0.12); border-left:3px solid #10B981; border-radius:6px; font-size:11.5px;">
+          <strong style="color:#6EE7B7;">🤝 ${this._esc(r.responder_name)} (${this._esc(r.responder_role)}):</strong>
+          <span style="color:#E2E8F0;"> ${this._esc(r.feedback_text)}</span>
+        </div>
+      `).join('');
+
+      const respondBox = canRespond && c.status !== 'RESOLVED' ? `
+        <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+          <input id="chgReply_${this._esc(c.id)}" type="text" class="form-input" style="flex:1; min-width:180px; height:32px; font-size:11.5px;" placeholder="Write academic handholding feedback or resolution...">
+          <button onclick="App.submitChallengeResponse('${this._esc(c.id)}', 'IN_PROGRESS')" class="task-action-btn-secondary" style="font-size:11px; padding:4px 10px;">💬 Respond</button>
+          <button onclick="App.submitChallengeResponse('${this._esc(c.id)}', 'RESOLVED')" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:11px; padding:4px 10px;">✅ Mark Resolved</button>
+        </div>
+      ` : '';
+
+      return `
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.2); border-radius:10px; padding:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
+            <strong style="font-size:12.5px; color:#F8FAFC;">${this._esc(c.category)} — ${this._esc(c.school_name || c.block_name || 'Sikkim')}</strong>
+            ${this._statusBadge(c.status)}
+          </div>
+          <div style="font-size:11px; color:#94A3B8; margin-bottom:5px;">
+            Reported by ${this._esc(c.reported_by_name)} (${this._esc(c.reported_by_role)}) • ${this._esc(c.block_name || '')} • ${this._esc(c.month || '')}
+          </div>
+          <p style="font-size:12px; color:#E2E8F0; margin-bottom:3px;"><strong>Challenge:</strong> ${this._esc(c.challenge_text)}</p>
+          <p style="font-size:11.5px; color:#FDE68A;"><strong>Support Requested:</strong> ${this._esc(c.support_required || '—')}</p>
+          ${responsesHtml}
+          ${respondBox}
+        </div>
+      `;
+    }).join('');
+  },
+
+  async submitChallengeResponse(challengeId, status) {
+    const input = document.getElementById(`chgReply_${challengeId}`);
+    const text = input?.value?.trim();
+    if (!text) {
+      alert('Please enter your academic support feedback or follow-up action.');
+      return;
+    }
+    const res = await ApiService.respondToChallenge(challengeId, text, status);
+    if (res.success) {
+      this.showToast(`✅ ${res.message}`);
+      if (this.currentUser?.role === 'SUPER_ADMIN') await this.loadMasterStateDashboard();
+      if (this.currentUser?.role === 'BLOCK_ADMIN') await this.loadBlockMonitoringExtras();
+    } else {
+      alert(res.message || 'Could not record response.');
+    }
+  },
+
+  // ============================================================================
+  // 3. TEACHER — MY ACTIVITY CALENDAR (WEEKLY 5-ACTIVITY CHECKLIST & CHALLENGES)
+  // ============================================================================
+  async loadTeacherActivityCalendar() {
+    const gradeEl = document.getElementById('teacherCalGrade');
+    if (gradeEl && this.currentUser?.assigned_grade && this.currentUser.assigned_grade !== 'NONE') {
+      gradeEl.value = this.currentUser.assigned_grade;
+    }
+    const data = await ApiService.getTeacherCalendar();
+    const monthVal = document.getElementById('teacherCalMonth')?.value || 'December 2026';
+    const weekVal = document.getElementById('teacherCalWeek')?.value || 'Week 1';
+    const gradeVal = document.getElementById('teacherCalGrade')?.value || 'LKG';
+
+    const match = (data.checklists || []).find(c => c.month === monthVal && c.week_label === weekVal && c.grade === gradeVal) || (data.checklists || [])[0];
+    if (match && Array.isArray(match.activities) && match.activities.length) {
+      this._teacherWeeklyDraft = match.activities.map(a => ({ ...a }));
+      const chEl = document.getElementById('teacherCalChallenges');
+      const supEl = document.getElementById('teacherCalSupport');
+      const monChk = document.getElementById('teacherCalMonthlyDone');
+      if (chEl) chEl.value = match.challenges || '';
+      if (supEl) supEl.value = match.support_required || '';
+      if (monChk) monChk.checked = Boolean(match.monthly_completed);
+    }
+    this.renderTeacherWeeklyActivities();
+
+    // Load Teacher's reported challenges & mentor responses
+    const chData = await ApiService.getChallenges();
+    this.renderChallengesList('teacherChallengesFeed', chData.challenges || [], false);
+  },
+
+  setTeacherActivityStatus(index, status) {
+    if (!this._teacherWeeklyDraft[index]) return;
+    this._teacherWeeklyDraft[index].status = status;
+    this.renderTeacherWeeklyActivities();
+  },
+
+  renderTeacherWeeklyActivities() {
+    const listEl = document.getElementById('teacherCalActivitiesList');
+    const barEl = document.getElementById('teacherCalProgressBar');
+    const pctEl = document.getElementById('teacherCalProgressPct');
+    const cntEl = document.getElementById('teacherCalCompletedLabel');
+    if (!listEl) return;
+
+    const total = this._teacherWeeklyDraft.length || 5;
+    const completed = this._teacherWeeklyDraft.filter(a => a.status === 'COMPLETED').length;
+    const partial = this._teacherWeeklyDraft.filter(a => a.status === 'PARTIAL').length;
+    const pct = Math.round(((completed + partial * 0.5) / total) * 100);
+    const barColor = pct >= 80 ? '#10B981' : (pct >= 40 ? '#F59E0B' : '#EF4444');
+
+    if (barEl) { barEl.style.width = `${pct}%`; barEl.style.background = barColor; }
+    if (pctEl) { pctEl.textContent = `${pct}%`; pctEl.style.color = barColor; }
+    if (cntEl) cntEl.textContent = `${completed} of ${total} activities completed${partial ? ` (${partial} partial)` : ''}`;
+
+    const pillBtn = (idx, st, label, activeBg) => {
+      const active = this._teacherWeeklyDraft[idx].status === st;
+      return `<button type="button" onclick="App.setTeacherActivityStatus(${idx}, '${st}')" style="padding:4px 9px; border-radius:999px; font-size:10.5px; font-weight:800; cursor:pointer; border:1px solid ${active ? activeBg : 'rgba(148,163,184,0.28)'}; background:${active ? activeBg : 'transparent'}; color:${active ? '#0F172A' : '#CBD5E1'};">${label}</button>`;
+    };
+
+    listEl.innerHTML = this._teacherWeeklyDraft.map((act, idx) => `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:9px 12px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:10px; margin-bottom:7px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:14px;">${act.status === 'COMPLETED' ? '✅' : (act.status === 'PARTIAL' ? '◐' : '⬜')}</span>
+          <span style="font-size:12.5px; font-weight:600; color:#F8FAFC;">${this._esc(act.label)}</span>
+        </div>
+        <div style="display:flex; gap:5px;">
+          ${pillBtn(idx, 'COMPLETED', 'Completed', '#34D399')}
+          ${pillBtn(idx, 'PARTIAL', 'Partial', '#FBBF24')}
+          ${pillBtn(idx, 'PENDING', 'Pending', '#F87171')}
+        </div>
+      </div>
+    `).join('');
+  },
+
+  async saveTeacherWeeklyCalendar() {
+    const payload = {
+      grade: document.getElementById('teacherCalGrade')?.value || this.currentUser?.assigned_grade || 'LKG',
+      month: document.getElementById('teacherCalMonth')?.value || 'December 2026',
+      week_label: document.getElementById('teacherCalWeek')?.value || 'Week 1',
+      activities: this._teacherWeeklyDraft,
+      monthly_completed: Boolean(document.getElementById('teacherCalMonthlyDone')?.checked),
+      challenges: document.getElementById('teacherCalChallenges')?.value?.trim() || '',
+      support_required: document.getElementById('teacherCalSupport')?.value?.trim() || ''
+    };
+    const res = await ApiService.saveTeacherCalendar(payload);
+    if (res.success) {
+      this.showToast(`✅ ${res.message}`);
+      await this.loadTeacherActivityCalendar();
+    } else {
+      alert(res.message || 'Could not save weekly activity calendar.');
+    }
+  },
+
+  // ============================================================================
+  // 4. SCHOOL HEAD — MONTHLY CHECKLIST, OBSERVATIONS, DISCUSSIONS & FEEDBACK
+  // ============================================================================
+  async loadSchoolHeadMonitoringExtras() {
+    const [revData, evData, chData] = await Promise.all([
+      ApiService.getSchoolHeadReviews(),
+      ApiService.getSchoolTeacherEvidence(),
+      ApiService.getChallenges()
+    ]);
+
+    // Populate Teacher Progress & Evidence Review cards (Nursery / LKG / UKG)
+    const evEl = document.getElementById('schoolTeacherEvidenceList');
+    if (evEl) {
+      const teachers = evData.teachers || [];
+      evEl.innerHTML = teachers.length ? teachers.map(t => `
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <div>
+              <strong style="color:#F8FAFC; font-size:13px;">👩‍🏫 ${this._esc(t.full_name)}</strong>
+              <span style="margin-left:6px; font-size:10.5px; font-weight:800; color:#38BDF8; background:rgba(56,189,248,0.18); padding:2px 8px; border-radius:999px;">${this._esc(t.assigned_grade)}</span>
+            </div>
+            ${this._statusBadge(t.status)}
+          </div>
+          <div style="font-size:11.5px; color:#CBD5E1; margin-top:6px;">
+            📅 Weekly Calendar: <strong>${this._esc(t.weeklyActivitiesDone)} (${t.weeklyCompletionPct}%)</strong> (${this._esc(t.latestMonth)}) • 📹 Uploads: <strong>${t.submissionsCount}</strong>
+          </div>
+          ${t.latestNotes ? `<p style="font-size:11.5px; color:#94A3B8; margin-top:4px;">Latest Note: "${this._esc(t.latestNotes)}"</p>` : ''}
+          <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+            <input id="shFeedback_${this._esc(t.id)}" type="text" class="form-input" style="flex:1; min-width:180px; height:32px; font-size:11.5px;" placeholder="Provide constructive academic feedback to ${this._esc(t.full_name)}...">
+            <button onclick="App.submitSchoolHeadTeacherFeedback('${this._esc(t.id)}')" class="task-action-btn-primary" style="font-size:11px; padding:4px 12px;">🌟 Send Feedback</button>
+          </div>
+        </div>
+      `).join('') : `<p style="font-size:12px; color:#94A3B8;">No teachers mapped to this school yet.</p>`;
+    }
+
+    // Show submitted School Head Monthly Reviews history
+    const histEl = document.getElementById('schoolHeadReviewsHistory');
+    if (histEl) {
+      const reviews = revData.reviews || [];
+      histEl.innerHTML = reviews.length ? reviews.map(r => `
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <strong style="color:#F8FAFC;">📅 ${this._esc(r.month)} Review</strong>
+            <span style="color:#6EE7B7; font-size:11px;">👁️ ${r.classroom_observations_count} Observations • 💬 ${r.fortnightly_discussions_count} Fortnightly Discussions</span>
+          </div>
+          <p style="color:#CBD5E1; margin-top:4px;"><strong>Discussion Dates & Key Points:</strong> ${this._esc(r.fortnightly_dates || '—')} — ${this._esc(r.fortnightly_discussion_notes || '—')}</p>
+          <p style="color:#93C5FD; margin-top:2px;"><strong>Academic Support Provided:</strong> ${this._esc(r.academic_support_provided || '—')}</p>
+          <p style="color:#FDE68A; margin-top:2px;"><strong>Support Needed from Block/DIET:</strong> ${this._esc(r.support_required || 'None')}</p>
+        </div>
+      `).join('') : `<p style="font-size:12px; color:#94A3B8;">No monthly review submitted yet.</p>`;
+    }
+
+    this.renderChallengesList('schoolHeadChallengesList', chData.challenges || [], true);
+  },
+
+  async handleSchoolHeadPhotosSelect(event) {
+    const files = Array.from(event.target.files || []).slice(0, 3);
+    const preview = document.getElementById('shPhotoPreviews');
+    this._schoolHeadEvidencePhotos = [];
+    if (preview) preview.innerHTML = '';
+
+    for (const file of files) {
+      const formData = new FormData();
+      formData.append('media', file);
+      try {
+        const res = await fetch(`${API_BASE_URL}/submissions/upload-media`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${OfflineStore.getToken() || ''}` },
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success && data.media?.url) {
+          this._schoolHeadEvidencePhotos.push(data.media.url);
+          if (preview) {
+            preview.innerHTML += `<img src="${this._esc(data.media.url)}" alt="Observation Photo" style="width:46px; height:46px; object-fit:cover; border-radius:6px; border:1px solid #38BDF8;">`;
+          }
+        }
+      } catch (_) {}
+    }
+    if (this._schoolHeadEvidencePhotos.length) {
+      this.showToast(`📸 Uploaded ${this._schoolHeadEvidencePhotos.length} observation photo(s).`);
+    }
+  },
+
+  async submitSchoolHeadMonthlyReview() {
+    const payload = {
+      month: document.getElementById('shReviewMonth')?.value || 'December 2026',
+      classroom_observations_count: Number(document.getElementById('shObservationsCount')?.value) || 0,
+      fortnightly_discussions_count: Number(document.getElementById('shDiscussionsCount')?.value) || 0,
+      fortnightly_dates: document.getElementById('shDiscussionDates')?.value?.trim() || '',
+      fortnightly_discussion_notes: document.getElementById('shDiscussionNotes')?.value?.trim() || '',
+      reviewed_weekly_activities: Boolean(document.getElementById('shChkWeekly')?.checked),
+      reviewed_monthly_completion: Boolean(document.getElementById('shChkMonthly')?.checked),
+      reviewed_learning_progress: Boolean(document.getElementById('shChkProgress')?.checked),
+      provided_academic_feedback: Boolean(document.getElementById('shChkFeedback')?.checked),
+      reviewed_photos_videos: Boolean(document.getElementById('shChkMedia')?.checked),
+      challenges_faced: document.getElementById('shChallengesFaced')?.value?.trim() || '',
+      academic_support_provided: document.getElementById('shAcademicSupport')?.value?.trim() || '',
+      support_required: document.getElementById('shSupportRequired')?.value?.trim() || '',
+      evidence_photos: this._schoolHeadEvidencePhotos
+    };
+
+    const res = await ApiService.saveSchoolHeadReview(payload);
+    if (res.success) {
+      this.showToast(`✅ ${res.message}`);
+      await this.loadSchoolHeadMonitoringExtras();
+    } else {
+      alert(res.message || 'Could not save School Head monthly review.');
+    }
+  },
+
+  async submitSchoolHeadTeacherFeedback(teacherId) {
+    const input = document.getElementById(`shFeedback_${teacherId}`);
+    const text = input?.value?.trim();
+    if (!text) {
+      alert('Please write academic feedback for the teacher first.');
+      return;
+    }
+    const res = await ApiService.sendTeacherAcademicFeedback(teacherId, text);
+    if (res.success) {
+      if (input) input.value = '';
+      this.showToast(`🌟 ${res.message}`);
+      await this.loadSchoolHeadMonitoringExtras();
+    } else {
+      alert(res.message || 'Could not send feedback.');
+    }
+  },
+
+  // ============================================================================
+  // 5. BLOCK-LEVEL USER (AEOs/CRCCs) — 8-POINT VISIT CHECKLIST, SCHOOL HEAD
+  //    RECORDS, MONTHLY BLOCK REPORT TO DIET & CHALLENGE FOLLOW-UP
+  // ============================================================================
+  getBlockChecklist8Values() {
+    const keys = [
+      'activities_regular', 'calendar_aligned', 'tlm_utilized', 'children_participating',
+      'progress_records', 'head_observations', 'fortnightly_discussions', 'evidence_uploaded'
+    ];
+    const result = {};
+    keys.forEach(k => {
+      const checked = document.querySelector(`input[name="vc8_${k}"]:checked`);
+      result[k] = checked ? checked.value : 'YES';
+    });
+    return result;
+  },
+
+  async loadBlockMonitoringExtras() {
+    const [reviewsData, reportsData, chData] = await Promise.all([
+      ApiService.getSchoolHeadReviews(),
+      ApiService.getBlockMonthlyReports(),
+      ApiService.getChallenges()
+    ]);
+
+    // Show School Head Checklists submitted within this Block
+    const shEl = document.getElementById('blockSchoolHeadReviewsList');
+    if (shEl) {
+      const reviews = reviewsData.reviews || [];
+      shEl.innerHTML = reviews.length ? reviews.map(r => `
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.28); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <strong style="color:#F8FAFC;">🏫 ${this._esc(r.school_name)} (${this._esc(r.month)})</strong>
+            <span style="color:#7DD3FC; font-size:11px;">👁️ ${r.classroom_observations_count} Obs • 💬 ${r.fortnightly_discussions_count} Discussions</span>
+          </div>
+          <p style="color:#CBD5E1; margin-top:4px;"><strong>Fortnightly Notes:</strong> ${this._esc(r.fortnightly_discussion_notes || '—')}</p>
+          <p style="color:#FDE68A; margin-top:2px;"><strong>Support Needed:</strong> ${this._esc(r.support_required || 'None')}</p>
+        </div>
+      `).join('') : `<p style="font-size:12px; color:#94A3B8;">No School Head monthly checklists submitted in your Block yet.</p>`;
+    }
+
+    // Show past Block Consolidated Monthly Reports
+    const repEl = document.getElementById('blockMonthlyReportsHistory');
+    if (repEl) {
+      const reports = reportsData.reports || [];
+      repEl.innerHTML = reports.length ? reports.map(r => `
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:12px;">
+          <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <strong style="color:#6EE7B7;">📦 ${this._esc(r.month)} Report Submitted</strong>
+            <span style="color:#94A3B8; font-size:11px;">${r.total_visits_in_month} visits • ${r.schools_covered} schools</span>
+          </div>
+          <p style="color:#E2E8F0; margin-top:4px;">${this._esc(r.key_observations)}</p>
+        </div>
+      `).join('') : `<p style="font-size:12px; color:#94A3B8;">No monthly report submitted to DIET yet.</p>`;
+    }
+
+    this.renderChallengesList('blockChallengesFollowupList', chData.challenges || [], true);
+  },
+
+  async submitBlockMonthlyReportToDiet() {
+    const obs = document.getElementById('bmrObservations')?.value?.trim();
+    if (!obs) {
+      alert('Please enter consolidated key observations before submitting to DIET Master User.');
+      return;
+    }
+    const payload = {
+      month: document.getElementById('bmrMonth')?.value || 'December 2026',
+      key_observations: obs,
+      academic_handholding_summary: document.getElementById('bmrHandholding')?.value?.trim() || '',
+      unresolved_challenges: document.getElementById('bmrChallenges')?.value?.trim() || '',
+      recommendations: document.getElementById('bmrRecommendations')?.value?.trim() || ''
+    };
+    const res = await ApiService.submitBlockMonthlyReport(payload);
+    if (res.success) {
+      this.showToast(`✅ ${res.message}`);
+      await this.loadBlockMonitoringExtras();
+    } else {
+      alert(res.message || 'Could not submit monthly report.');
+    }
+  },
+
+  // ============================================================================
+  // 6. DISTRICT ADMIN — ADD NEW EDUCATIONAL BLOCK UNDER OWN DISTRICT
+  // ============================================================================
+  toggleDistrictAddBlockForm() {
+    const box = document.getElementById('districtAddBlockCollapse');
+    if (!box) return;
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+  },
+
+  async submitDistrictNewBlock() {
+    const nameEl = document.getElementById('distNewBlockName');
+    const codeEl = document.getElementById('distNewBlockCode');
+    const blockName = nameEl?.value?.trim();
+    const blockCode = codeEl?.value?.trim();
+
+    if (!blockName) {
+      alert('Please enter the new Educational Block name.');
+      return;
+    }
+
+    const districtId = this.currentUser?.district?.id || this.currentUser?.district_id;
+    const res = await ApiService.createDistrictBlock({
+      name: blockName,
+      code: blockCode || undefined,
+      district_id: districtId
+    });
+
+    if (res && res.success) {
+      try { localStorage.removeItem('kuzu_master_blocks'); } catch (_) {}
+      if (nameEl) nameEl.value = '';
+      if (codeEl) codeEl.value = '';
+      const box = document.getElementById('districtAddBlockCollapse');
+      if (box) box.style.display = 'none';
+      this.showToast(`✅ ${res.message}`);
+      if (this.loadDistrictAdminDashboard) {
+        await this.loadDistrictAdminDashboard();
+      }
+    } else {
+      alert((res && res.message) || 'Could not create block.');
+    }
+  }
+};
+
+// Safely extend App and hook into existing dashboard lifecycles without breaking any existing logic
+(function attachMonitoringExtensions() {
+  if (typeof App === 'undefined') return;
+
+  const origLoadSuper = App.loadSuperAdminDashboard?.bind(App);
+  const origLoadBlock = App.loadBlockAdminDashboard?.bind(App);
+  const origLoadSchool = App.loadSchoolAdminDashboard?.bind(App);
+  const origLoadTeacher = App.loadTeacherDashboard?.bind(App);
+
+  Object.assign(App, MonitoringUI);
+
+  if (origLoadSuper) {
+    App.loadSuperAdminDashboard = async function () {
+      await origLoadSuper();
+      await this.loadMasterStateDashboard();
+    };
+  }
+
+  if (origLoadBlock) {
+    App.loadBlockAdminDashboard = async function () {
+      await origLoadBlock();
+      await this.loadBlockMonitoringExtras();
+    };
+  }
+
+  if (origLoadSchool) {
+    App.loadSchoolAdminDashboard = async function () {
+      await origLoadSchool();
+      await this.loadSchoolHeadMonitoringExtras();
+    };
+  }
+
+  if (origLoadTeacher) {
+    App.loadTeacherDashboard = async function () {
+      await origLoadTeacher();
+      await this.loadTeacherActivityCalendar();
+    };
+  }
+
+  // Enhance submitBlockSchoolVisit to include the 8-Point Checklist, Purpose, Challenges, Support & Follow-up
+  App.submitBlockSchoolVisit = async function () {
+    const schoolId = document.getElementById('visitFormSchoolSelect')?.value;
+    const visitDate = document.getElementById('visitFormDate')?.value;
+    const visitPurpose = document.getElementById('visitFormPurpose')?.value?.trim() || 'Monthly Kuzu Phonics Academic Monitoring & Mentoring';
+    const status = document.getElementById('visitFormActivityStatus')?.value || 'COMPLETED';
+    const challengesObserved = document.getElementById('visitFormChallenges')?.value?.trim() || '';
+    const academicSupport = document.getElementById('visitFormAcademicSupport')?.value?.trim() || '';
+    const remarksFollowup = document.getElementById('visitFormRemarks')?.value?.trim() || '';
+    const experience = document.getElementById('visitFormExperience')?.value?.trim() || remarksFollowup || academicSupport || 'Completed 8-point Kuzu Phonics school visit inspection.';
+    const checklist8 = this.getBlockChecklist8Values();
+
+    if (!schoolId) {
+      alert('Please select the school visited.');
+      return;
+    }
+
+    const res = await ApiService.createSchoolVisit({
+      school_id: Number(schoolId),
+      visit_date: visitDate || new Date().toISOString().split('T')[0],
+      visit_purpose: visitPurpose,
+      monthly_activity_status: status,
+      checklist_8: checklist8,
+      challenges_observed: challengesObserved,
+      academic_support_provided: academicSupport,
+      remarks_followup: remarksFollowup,
+      findings_experience: experience,
+      photos: this.pendingVisitPhotos || []
+    });
+
+    if (res && res.success) {
+      this.showToast(`✅ ${res.message}`);
+      this.pendingVisitPhotos = [];
+      const previews = document.getElementById('visitPhotoPreviews');
+      if (previews) previews.innerHTML = '';
+      ['visitFormExperience', 'visitFormChallenges', 'visitFormAcademicSupport', 'visitFormRemarks'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      if (this.toggleBlockVisitForm) this.toggleBlockVisitForm();
+      await this.loadBlockAdminDashboard();
+    } else {
+      alert((res && res.message) || 'Failed to save school visit record.');
+    }
+  };
+})();

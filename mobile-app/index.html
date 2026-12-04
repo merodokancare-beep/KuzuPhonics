@@ -703,6 +703,85 @@
           </div>
         </div>
 
+        <!-- ========================================================================= -->
+        <!-- TEACHER: MY ACTIVITY CALENDAR (WEEKLY CHECKLIST, EVIDENCE & CHALLENGES)   -->
+        <!-- ========================================================================= -->
+        <div id="teacherActivityCalendarCard" class="card" style="margin-bottom:16px; border-left:4px solid #3B82F6;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <span style="font-size:10.5px; font-weight:800; color:#60A5FA; text-transform:uppercase; letter-spacing:0.6px;">📅 MY ACTIVITY CALENDAR • WEEKLY IMPLEMENTATION</span>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Weekly Kuzu Phonics Checklist &amp; Academic Support</h3>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <select id="teacherCalGrade" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+                <option value="NURSERY">Nursery</option>
+                <option value="LKG" selected>LKG</option>
+                <option value="UKG">UKG</option>
+              </select>
+              <select id="teacherCalMonth" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+                <option value="December 2026" selected>December 2026</option>
+                <option value="January 2027">January 2027</option>
+                <option value="February 2027">February 2027</option>
+                <option value="March 2027">March 2027</option>
+              </select>
+              <select id="teacherCalWeek" onchange="App.loadTeacherActivityCalendar()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
+                <option value="Week 1" selected>Week 1</option>
+                <option value="Week 2">Week 2</option>
+                <option value="Week 3">Week 3</option>
+                <option value="Week 4">Week 4</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Color-Coded Progress Bar -->
+          <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(59,130,246,0.28); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+              <span id="teacherCalCompletedLabel" style="font-size:12px; font-weight:700; color:#E2E8F0;">2 of 5 activities completed</span>
+              <strong id="teacherCalProgressPct" style="font-size:16px; color:#FBBF24;">40%</strong>
+            </div>
+            <div style="height:9px; background:rgba(148,163,184,0.2); border-radius:999px; overflow:hidden;">
+              <div id="teacherCalProgressBar" style="width:40%; height:100%; background:#F59E0B; border-radius:999px; transition:width 0.3s ease;"></div>
+            </div>
+          </div>
+
+          <!-- 5 Weekly Prescribed Activities -->
+          <div id="teacherCalActivitiesList" style="margin-bottom:12px;"></div>
+
+          <label style="display:flex; align-items:center; gap:8px; font-size:12px; color:#93C5FD; font-weight:700; margin-bottom:12px; cursor:pointer;">
+            <input type="checkbox" id="teacherCalMonthlyDone">
+            <span>✅ All prescribed monthly Kuzu Phonics activities for this month reviewed &amp; completed</span>
+          </label>
+
+          <!-- Photo/Video Evidence Quick Triggers -->
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📸 Upload Photo Evidence</button>
+            <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📹 Upload Short Classroom Video</button>
+          </div>
+
+          <!-- Challenges & Support Required -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Challenges Faced During Implementation</label>
+              <textarea id="teacherCalChallenges" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Report academic, classroom, or TLM challenges (optional)..."></textarea>
+            </div>
+            <div>
+              <label class="form-label">Academic Support Required (School Head / Block / DIET)</label>
+              <textarea id="teacherCalSupport" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Specify guidance, demo session, or TLM needed..."></textarea>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; margin-bottom:14px;">
+            <button type="button" onclick="App.saveTeacherWeeklyCalendar()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#2563EB,#3B82F6); font-size:12px; padding:8px 18px;">
+              💾 Save Weekly Checklist &amp; Sync Status
+            </button>
+          </div>
+
+          <div style="border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
+            <strong style="font-size:12px; color:#93C5FD; display:block; margin-bottom:8px;">🤝 My Reported Challenges &amp; Mentor Responses</strong>
+            <div id="teacherChallengesFeed"></div>
+          </div>
+        </div>
+
         <div id="teacherPendingApprovalBanner" style="display:none; background:linear-gradient(135deg, rgba(245,158,11,0.22) 0%, rgba(180,83,9,0.28) 100%); border:1.5px solid #F59E0B; border-radius:var(--radius-md); padding:14px 16px; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
             <span style="font-size:11px; font-weight:900; color:#FDE047; text-transform:uppercase; letter-spacing:0.6px;">
@@ -1078,6 +1157,96 @@
           </div>
         </div>
 
+        <!-- ========================================================================= -->
+        <!-- SCHOOL HEAD MONTHLY CHECKLIST, OBSERVATIONS & FORTNIGHTLY DISCUSSIONS     -->
+        <!-- ========================================================================= -->
+        <div id="schoolHeadMonthlyChecklistCard" class="card" style="margin-bottom:20px; border-left:4px solid #10B981;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#34D399; text-transform:uppercase; letter-spacing:0.5px;">📋 SCHOOL HEAD ACADEMIC LEADERSHIP &amp; MONTHLY CHECKLIST</span>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Classroom Observations, Fortnightly Discussions &amp; Monthly Review</h3>
+            </div>
+            <select id="shReviewMonth" class="form-input" style="height:34px; width:auto; font-size:12px; padding:0 12px;">
+              <option value="December 2026" selected>December 2026</option>
+              <option value="January 2027">January 2027</option>
+              <option value="February 2027">February 2027</option>
+              <option value="March 2027">March 2027</option>
+            </select>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Classroom Observations Conducted (Count)</label>
+              <input id="shObservationsCount" type="number" min="0" value="4" class="form-input" style="height:36px; font-size:12px;">
+            </div>
+            <div>
+              <label class="form-label">Fortnightly Discussions Held (Count)</label>
+              <input id="shDiscussionsCount" type="number" min="0" value="2" class="form-input" style="height:36px; font-size:12px;">
+            </div>
+            <div>
+              <label class="form-label">Fortnightly Discussion Dates</label>
+              <input id="shDiscussionDates" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 05 Dec, 19 Dec 2026">
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="form-label">Key Discussion Points (Fortnightly Academic Discussions with Teachers)</label>
+            <textarea id="shDiscussionNotes" class="form-textarea" style="height:60px; font-size:12px;" placeholder="Summarize phonics progress, zero-schwa articulation checks, and peer strategies discussed..."></textarea>
+          </div>
+
+          <!-- Exact 5 Review Checkboxes from Client Specification -->
+          <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(16,185,129,0.28); border-radius:10px; padding:12px; margin-bottom:12px; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px; font-size:12px; color:#E2E8F0;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="shChkWeekly" checked> Reviewed weekly activities of teachers</label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="shChkMonthly" checked> Reviewed monthly activity completion</label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="shChkProgress" checked> Reviewed children's learning progress</label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="shChkFeedback" checked> Provided academic feedback to teachers</label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="shChkMedia" checked> Reviewed photographs &amp; videos uploaded by teachers</label>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; margin-bottom:12px;">
+            <div>
+              <label class="form-label">Challenges Faced by Teachers</label>
+              <textarea id="shChallengesFaced" class="form-textarea" style="height:60px; font-size:12px;" placeholder="Record school-level challenges..."></textarea>
+            </div>
+            <div>
+              <label class="form-label">Academic Support Provided by School Head</label>
+              <textarea id="shAcademicSupport" class="form-textarea" style="height:60px; font-size:12px;" placeholder="Mentoring/modeling provided onsite..."></textarea>
+            </div>
+            <div>
+              <label class="form-label">Support Required from Block / DIET</label>
+              <textarea id="shSupportRequired" class="form-textarea" style="height:60px; font-size:12px;" placeholder="Escalate TLM or DIET mentoring need..."></textarea>
+            </div>
+          </div>
+
+          <!-- Photographic Evidence Upload for Classroom Observations & Discussions -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <input type="file" id="shPhotoInput" accept="image/*" multiple onchange="App.handleSchoolHeadPhotosSelect(event)" style="display:none;">
+              <button type="button" onclick="document.getElementById('shPhotoInput').click()" class="task-action-btn-secondary" style="font-size:11.5px;">📷 Upload Observation / Discussion Photos</button>
+              <div id="shPhotoPreviews" style="display:flex; gap:6px;"></div>
+            </div>
+            <button type="button" onclick="App.submitSchoolHeadMonthlyReview()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:8px 18px;">
+              💾 Submit Consolidated Monthly School Review
+            </button>
+          </div>
+
+          <div style="border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
+            <strong style="font-size:12px; color:#6EE7B7; display:block; margin-bottom:8px;">🗂️ Submitted School Monthly Reviews</strong>
+            <div id="schoolHeadReviewsHistory"></div>
+          </div>
+        </div>
+
+        <!-- SCHOOL HEAD: TEACHER-WISE PROGRESS (NURSERY / LKG / UKG), EVIDENCE & FEEDBACK -->
+        <div id="schoolTeacherEvidenceCard" class="card" style="margin-bottom:20px; border-left:4px solid #A855F7;">
+          <span style="font-size:11px; font-weight:800; color:#C084FC; text-transform:uppercase; letter-spacing:0.5px;">👩‍🏫 TEACHER PROGRESS &amp; ACADEMIC FEEDBACK (NURSERY • LKG • UKG)</span>
+          <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin:2px 0 10px;">Review Weekly/Monthly Implementation, Evidence &amp; Guide Individual Teachers</h3>
+          <div id="schoolTeacherEvidenceList" style="margin-bottom:14px;"></div>
+          <div style="border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
+            <strong style="font-size:12px; color:#FDE68A; display:block; margin-bottom:8px;">🤝 School Challenges &amp; Support Tracker</strong>
+            <div id="schoolHeadChallengesList"></div>
+          </div>
+        </div>
+
         <!-- TRAINING NOMINATION & TEACHER SELECTION CARD (IV.a & IV.b) -->
         <div id="schoolTrainingNominationCard" class="action-center-container" style="margin-bottom:20px; border-left:4px solid #38BDF8;">
           <div class="action-center-header">
@@ -1443,63 +1612,156 @@
             </button>
           </div>
 
-          <!-- Embedded Logger Form (collapsible) -->
+          <!-- Embedded Logger Form (collapsible) — Upgraded with Official 8-Point Yes/No/Partially Checklist -->
           <div id="blockVisitFormCollapse" style="display:none; background:rgba(15,23,42,0.6); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:16px; margin-bottom:16px;">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
               <div>
-                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">1. Select School Visited *</label>
-                <select id="visitFormSchoolSelect" class="form-input" style="height:36px; font-size:12px;">
-                  <!-- Populated dynamically via JS -->
-                </select>
+                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">1. School Visited *</label>
+                <select id="visitFormSchoolSelect" class="form-input" style="height:36px; font-size:12px;"></select>
               </div>
               <div>
                 <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">2. Date of Visit *</label>
                 <input id="visitFormDate" type="date" class="form-input" style="height:36px; font-size:12px;">
               </div>
               <div>
-                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">3. Monthly Activity Completed? *</label>
+                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">3. Purpose of Visit *</label>
+                <input id="visitFormPurpose" type="text" class="form-input" style="height:36px; font-size:12px;" value="Monthly Kuzu Phonics Academic Mentoring & Verification">
+              </div>
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">4. Overall Monthly Status *</label>
                 <select id="visitFormActivityStatus" class="form-input" style="height:36px; font-size:12px;">
                   <option value="COMPLETED">✅ COMPLETED (Activities On Schedule)</option>
-                  <option value="IN_PROGRESS">⏳ IN PROGRESS (Partially Done)</option>
-                  <option value="NEEDS_SUPPORT">⚠️ NEEDS SUPPORT (Assistance Required)</option>
+                  <option value="IN_PROGRESS">◐ PARTIALLY COMPLETED</option>
+                  <option value="NEEDS_SUPPORT">⚠️ PENDING / NEEDS SUPPORT</option>
                 </select>
               </div>
             </div>
 
+            <!-- Official 8-Point Block-Level School Visit Checklist -->
+            <div style="background:rgba(2,6,23,0.55); border:1px solid rgba(52,211,153,0.3); border-radius:10px; padding:12px; margin-bottom:12px;">
+              <strong style="font-size:12px; color:#6EE7B7; display:block; margin-bottom:8px;">✅ 8-Point Block-Level School Visit Checklist (Yes / Partially / No)</strong>
+              <div style="display:grid; grid-template-columns:1fr; gap:7px; font-size:12px; color:#E2E8F0;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>1. Kuzu Phonics activities conducted regularly</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_activities_regular" value="YES" checked> Yes</label><label><input type="radio" name="vc8_activities_regular" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_activities_regular" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>2. Activities aligned with the prescribed calendar</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_calendar_aligned" value="YES" checked> Yes</label><label><input type="radio" name="vc8_calendar_aligned" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_calendar_aligned" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>3. Teaching-learning materials available and utilised</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_tlm_utilized" value="YES" checked> Yes</label><label><input type="radio" name="vc8_tlm_utilized" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_tlm_utilized" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>4. Children actively participating in activities</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_children_participating" value="YES" checked> Yes</label><label><input type="radio" name="vc8_children_participating" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_children_participating" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>5. Teachers maintaining learning progress records</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_progress_records" value="YES" checked> Yes</label><label><input type="radio" name="vc8_progress_records" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_progress_records" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>6. School Head conducting classroom observations</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_head_observations" value="YES" checked> Yes</label><label><input type="radio" name="vc8_head_observations" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_head_observations" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; border-bottom:1px solid rgba(148,163,184,0.12); padding-bottom:5px;">
+                  <span>7. Fortnightly academic discussions conducted</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_fortnightly_discussions" value="YES" checked> Yes</label><label><input type="radio" name="vc8_fortnightly_discussions" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_fortnightly_discussions" value="NO"> No</label></span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span>8. Photographs and videos uploaded as prescribed</span>
+                  <span style="display:flex; gap:10px;"><label><input type="radio" name="vc8_evidence_uploaded" value="YES" checked> Yes</label><label><input type="radio" name="vc8_evidence_uploaded" value="PARTIALLY"> Partially</label><label><input type="radio" name="vc8_evidence_uploaded" value="NO"> No</label></span>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:#FCA5A5; display:block; margin-bottom:4px;">Challenges Observed</label>
+                <textarea id="visitFormChallenges" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Gaps or challenges observed during school visit..."></textarea>
+              </div>
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:#6EE7B7; display:block; margin-bottom:4px;">Academic Support Provided (Handholding)</label>
+                <textarea id="visitFormAcademicSupport" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Demo lesson, coaching, or support given to teachers &amp; School Head..."></textarea>
+              </div>
+              <div>
+                <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">Remarks &amp; Follow-up Action</label>
+                <textarea id="visitFormRemarks" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Recommendations &amp; next follow-up checks..."></textarea>
+              </div>
+            </div>
+
             <div style="margin-bottom:12px;">
-              <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">
-                4. Written Experience & Findings Upon Visiting the School *
-              </label>
-              <textarea id="visitFormExperience" class="form-textarea" style="height:76px; font-size:12px;" placeholder="Describe classroom engagement, teacher articulation, zero-schwa clarity, student phonics responses, and TLM usage during your visit..."></textarea>
+              <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">Overall Visit Summary &amp; Findings</label>
+              <textarea id="visitFormExperience" class="form-textarea" style="height:56px; font-size:12px;" placeholder="Additional classroom notes..."></textarea>
             </div>
 
             <!-- Photos upload (max 2) -->
             <div style="margin-bottom:14px;">
-              <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">
-                5. Upload Visit Photos (Max 2 Photos)
-              </label>
+              <label style="font-size:11.5px; font-weight:700; color:#C7D2FE; display:block; margin-bottom:4px;">Upload Visit Photos (Max 2 Photos)</label>
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <input type="file" id="visitPhotoInput" accept="image/*" multiple onchange="App.handleVisitPhotosSelect(event)" style="display:none;">
-                <button type="button" onclick="document.getElementById('visitPhotoInput').click()" class="task-action-btn-secondary" style="font-size:11px;">
-                  📷 Choose Photos (Max 2)
-                </button>
-                <div id="visitPhotoPreviews" style="display:flex; gap:8px;">
-                  <!-- Thumbnail previews -->
-                </div>
+                <button type="button" onclick="document.getElementById('visitPhotoInput').click()" class="task-action-btn-secondary" style="font-size:11px;">📷 Choose Photos (Max 2)</button>
+                <div id="visitPhotoPreviews" style="display:flex; gap:8px;"></div>
               </div>
             </div>
 
             <div style="display:flex; justify-content:flex-end; gap:8px;">
               <button onclick="App.toggleBlockVisitForm()" class="task-action-btn-secondary">Cancel</button>
               <button onclick="App.submitBlockSchoolVisit()" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669); font-size:12px; padding:7px 18px;">
-                💾 Submit School Visit Record →
+                💾 Submit 8-Point Visit Checklist →
               </button>
             </div>
           </div>
 
           <!-- Logged Visits Record for this Block -->
-          <div id="blockAdminVisitsContainer">
-            <!-- Populated dynamically via JS -->
+          <div id="blockAdminVisitsContainer"></div>
+        </div>
+
+        <!-- BLOCK: CONSOLIDATED MONTHLY FEEDBACK REPORT TO DIET MASTER USER -->
+        <div id="blockMonthlyReportCard" class="card" style="margin-bottom:20px; border-left:4px solid #38BDF8;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#38BDF8; text-transform:uppercase; letter-spacing:0.5px;">📦 CONSOLIDATED MONTHLY BLOCK REPORT → DIET MASTER USER</span>
+              <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Submit Monthly Block Implementation Review (AEO / CRCC)</h3>
+            </div>
+            <select id="bmrMonth" class="form-input" style="height:34px; width:auto; font-size:12px; padding:0 12px;">
+              <option value="December 2026" selected>December 2026</option>
+              <option value="January 2027">January 2027</option>
+              <option value="February 2027">February 2027</option>
+              <option value="March 2027">March 2027</option>
+            </select>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">Consolidated Key Observations *</label>
+              <textarea id="bmrObservations" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Monthly summary across all visited schools in your Block..."></textarea>
+            </div>
+            <div>
+              <label class="form-label">Academic Handholding Summary</label>
+              <textarea id="bmrHandholding" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Mentoring &amp; support provided to teachers and School Heads..."></textarea>
+            </div>
+            <div>
+              <label class="form-label">Unresolved Challenges &amp; Recommendations for DIET</label>
+              <textarea id="bmrRecommendations" class="form-textarea" style="height:64px; font-size:12px;" placeholder="Support needed from DIET Master User..."></textarea>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+            <button type="button" onclick="App.submitBlockMonthlyReportToDiet()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#0284C7,#2563EB); font-size:12px; padding:8px 18px;">
+              📤 Submit Monthly Report to DIET →
+            </button>
+          </div>
+          <div id="blockMonthlyReportsHistory"></div>
+        </div>
+
+        <!-- BLOCK: SCHOOL HEAD CHECKLISTS & CHALLENGE FOLLOW-UP -->
+        <div id="blockSchoolReviewsAndChallengesCard" class="card" style="margin-bottom:20px; border-left:4px solid #F59E0B;">
+          <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏫 SCHOOL HEAD CHECKLISTS &amp; CHALLENGE FOLLOW-UP</span>
+          <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin:2px 0 10px;">Classroom Observations, Fortnightly Discussions &amp; Unresolved Challenges</h3>
+          <div id="blockSchoolHeadReviewsList" style="margin-bottom:14px;"></div>
+          <div style="border-top:1px solid rgba(148,163,184,0.16); padding-top:10px;">
+            <strong style="font-size:12px; color:#FCA5A5; display:block; margin-bottom:8px;">🤝 Follow-Up on Previously Reported Challenges</strong>
+            <div id="blockChallengesFollowupList"></div>
           </div>
         </div>
 
@@ -1538,6 +1800,9 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddBlockForm();" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800;">
+                ➕ Add New Block
+              </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
                 🔑 My Access & Scope
               </button>
@@ -1746,7 +2011,39 @@
           </div>
         </div>
 
-        <!-- Corresponding Blocks in this District -->
+        <!-- Corresponding Blocks in this District + Add New Block Under District -->
+        <div id="districtAddBlockCard" class="card" style="margin-bottom:16px; border-left:4px solid #F59E0B;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏢 DISTRICT BLOCK GOVERNANCE</span>
+              <h3 style="font-family:'Outfit'; font-size:16.5px; color:#F8FAFC; margin-top:2px;">Add &amp; Manage Educational Blocks Under Your District</h3>
+              <p style="font-size:12px; color:#94A3B8; margin-top:2px;">New blocks created here are automatically scoped strictly to your District and synced with DIET State Dashboard.</p>
+            </div>
+            <button type="button" onclick="App.toggleDistrictAddBlockForm()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800; font-size:12px;">
+              ➕ Add Block Under District
+            </button>
+          </div>
+
+          <div id="districtAddBlockCollapse" style="display:none; margin-top:12px; background:rgba(15,23,42,0.7); border:1px solid rgba(245,158,11,0.35); border-radius:10px; padding:14px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:12px;">
+              <div>
+                <label class="form-label" for="distNewBlockName">New Block Name *</label>
+                <input id="distNewBlockName" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. Rumtek Educational Block">
+              </div>
+              <div>
+                <label class="form-label" for="distNewBlockCode">Block Code (Optional — Auto-generated if blank)</label>
+                <input id="distNewBlockCode" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. GTK-BLK-07">
+              </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px;">
+              <button type="button" onclick="App.toggleDistrictAddBlockForm()" class="task-action-btn-secondary">Cancel</button>
+              <button type="button" onclick="App.submitDistrictNewBlock()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#10B981,#059669); font-size:12px; padding:7px 16px;">
+                💾 Create Block in My District
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div class="section-title">
           <span>Blocks in This District (Comparative Monitoring)</span>
           <span class="subtitle">Jurisdictional Coverage</span>
@@ -1925,6 +2222,100 @@
           <!-- PANE 1: EXECUTIVE OVERVIEW (DEFAULT CLEAN COMMAND HOME)         -->
           <!-- =============================================================== -->
           <div id="sa-pane-overview" class="sa-pane active">
+
+            <!-- ========================================================================= -->
+            <!-- MASTER USER (DIET LEVEL): STATE IMPLEMENTATION DASHBOARD (ALL 33 BLOCKS)  -->
+            <!-- ========================================================================= -->
+            <div id="masterStateDashboardCard" class="card" style="margin-bottom:18px; border-left:4px solid #6366F1;">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                <div>
+                  <span style="font-size:11px; font-weight:800; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.6px;">🏛️ MASTER USER – DIET LEVEL • STATEWIDE PROGRESS MONITOR</span>
+                  <h3 style="font-family:'Outfit'; font-size:19px; color:#F8FAFC; margin-top:2px;">Kuzu Phonics – State Implementation Dashboard (All 33 Blocks)</h3>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" onclick="App.export33BlockProgressCsv()" class="task-action-btn-secondary" style="font-size:11.5px;">📥 Export 33-Block Excel/CSV</button>
+                  <button type="button" onclick="App.printStateProgressPdf()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#7C3AED); font-size:11.5px;">🖨️ Print / Save PDF Report</button>
+                </div>
+              </div>
+
+              <!-- 6 Official Dashboard Filters: DIET, District, Block, School, Grade, Month -->
+              <div style="background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:10px; padding:10px 12px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <select id="sdFilterDiet" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All DIETs</option></select>
+                <select id="sdFilterDistrict" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 6 Districts</option></select>
+                <select id="sdFilterBlock" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 33 Blocks</option></select>
+                <select id="sdFilterSchool" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Schools</option></select>
+                <select id="sdFilterGrade" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Grades</option></select>
+                <select id="sdFilterMonth" onchange="App.loadMasterStateDashboard()" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Months</option></select>
+                <button type="button" onclick="App.resetStateDashboardFilters()" class="task-action-btn-secondary" style="font-size:11px; padding:5px 10px;">Reset</button>
+              </div>
+
+              <!-- 4 Headline State KPIs -->
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px;">
+                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(99,102,241,0.35); border-radius:10px; padding:12px;">
+                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Total Blocks</div>
+                  <div id="sdKpiTotalBlocks" style="font-size:24px; font-weight:900; color:#F8FAFC; font-family:'Outfit';">33</div>
+                </div>
+                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:12px;">
+                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Blocks Reporting</div>
+                  <div id="sdKpiBlocksReporting" style="font-size:24px; font-weight:900; color:#34D399; font-family:'Outfit';">0/33</div>
+                </div>
+                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:12px;">
+                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">School Visits Logged</div>
+                  <div id="sdKpiSchoolVisits" style="font-size:24px; font-weight:900; color:#38BDF8; font-family:'Outfit';">0</div>
+                </div>
+                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(239,68,68,0.35); border-radius:10px; padding:12px;">
+                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Challenges Requiring Support</div>
+                  <div id="sdKpiChallengesOpen" style="font-size:24px; font-weight:900; color:#FB7185; font-family:'Outfit';">0</div>
+                </div>
+              </div>
+
+              <!-- 5 Monthly Implementation Status Bars + Automatic Pending Reminders -->
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-bottom:16px;">
+                <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:10px; padding:14px;">
+                  <strong style="font-size:12.5px; color:#E0E7FF; display:block; margin-bottom:10px;">📊 Monthly Implementation Status</strong>
+                  <div id="sdMonthlyBarsContainer"></div>
+                </div>
+                <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:10px; padding:14px;">
+                  <strong style="font-size:12.5px; color:#FDE68A; display:block; margin-bottom:10px;">⏰ Automatic Pending Reminders</strong>
+                  <div id="sdPendingReminders" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </div>
+              </div>
+
+              <!-- 33-Block Consolidated Monitoring Table -->
+              <div style="margin-bottom:16px;">
+                <strong style="font-size:12.5px; color:#C7D2FE; display:block; margin-bottom:8px;">🗺️ Block-Wise Implementation Matrix (All 33 Sikkim Blocks)</strong>
+                <div style="overflow-x:auto; max-height:290px; overflow-y:auto; border:1px solid rgba(148,163,184,0.2); border-radius:10px;">
+                  <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
+                    <thead style="background:#0F172A; position:sticky; top:0; z-index:2; color:#94A3B8;">
+                      <tr>
+                        <th style="padding:8px; text-align:left;">Block</th>
+                        <th style="padding:8px; text-align:left;">District</th>
+                        <th style="padding:8px; text-align:left;">DIET</th>
+                        <th style="padding:8px; text-align:center;">Visits</th>
+                        <th style="padding:8px; text-align:center;">Head Obs.</th>
+                        <th style="padding:8px; text-align:center;">Discussions</th>
+                        <th style="padding:8px; text-align:center;">Monthly Report</th>
+                        <th style="padding:8px; text-align:center;">Open Challenges</th>
+                        <th style="padding:8px; text-align:center;">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sdBlocksSummaryBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Statewide Challenges & Academic Support Desk + Block/School Consolidated Reviews -->
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
+                <div>
+                  <strong style="font-size:12.5px; color:#FCA5A5; display:block; margin-bottom:8px;">🤝 Challenges &amp; Academic Handholding Desk</strong>
+                  <div id="sdChallengesList"></div>
+                </div>
+                <div>
+                  <strong style="font-size:12.5px; color:#6EE7B7; display:block; margin-bottom:8px;">📑 Consolidated Block &amp; School Head Reports</strong>
+                  <div id="sdSchoolAndBlockReportsList"></div>
+                </div>
+              </div>
+            </div>
 
             <!-- Priority Action Pulse ("What Needs Your Attention Right Now") -->
             <div class="sa-priority-banner">
@@ -3307,9 +3698,10 @@
 
   </div>
 
-  <script src="js/offlineStore.js?v=9.5"></script>
-  <script src="js/api.js?v=9.5"></script>
-  <script src="js/app.js?v=9.5"></script>
+  <script src="js/offlineStore.js?v=12.1"></script>
+  <script src="js/api.js?v=12.1"></script>
+  <script src="js/app.js?v=12.1"></script>
+  <script src="js/monitoringUI.js?v=12.1"></script>
     <!-- PHOTO PREVIEW LIGHTBOX MODAL -->
     <div id="photoPreviewModal" class="modal-overlay">
       <div class="modal-content" style="max-width:680px; padding:16px;">

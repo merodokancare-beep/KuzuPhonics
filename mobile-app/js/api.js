@@ -1486,5 +1486,192 @@ const ApiService = {
       console.warn('[API Warning] getSchoolNominations fallback:', err.message);
     }
     return { success: true, count: 0, nominations: [] };
+  },
+
+  // ============================================================================
+  // MONITORING, 33-BLOCK STATE DASHBOARD, CHECKLISTS & TWO-WAY CHALLENGES APIs
+  // ============================================================================
+  async getStateMonitoringDashboard(filters = {}) {
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([k, v]) => {
+      if (v && v !== 'all') params.set(k, v);
+    });
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/state-dashboard${qs}`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getStateMonitoringDashboard:', err.message);
+    }
+    return { success: false };
+  },
+
+  async getTeacherCalendar() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/teacher-calendar`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getTeacherCalendar:', err.message);
+    }
+    return { success: false, checklists: [] };
+  },
+
+  async saveTeacherCalendar(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/teacher-calendar`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Offline or network error saving weekly calendar.' };
+    }
+  },
+
+  async getSchoolHeadReviews() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/school-reviews`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getSchoolHeadReviews:', err.message);
+    }
+    return { success: false, reviews: [] };
+  },
+
+  async saveSchoolHeadReview(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/school-reviews`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Could not save School Head review.' };
+    }
+  },
+
+  async getSchoolTeacherEvidence() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/school-evidence`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getSchoolTeacherEvidence:', err.message);
+    }
+    return { success: false, teachers: [] };
+  },
+
+  async sendTeacherAcademicFeedback(teacherId, feedbackText) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/school-teacher-feedback`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ teacher_id: teacherId, feedback_text: feedbackText })
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Could not send academic feedback.' };
+    }
+  },
+
+  async getBlockMonthlyReports() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/block-reports`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getBlockMonthlyReports:', err.message);
+    }
+    return { success: false, reports: [] };
+  },
+
+  async submitBlockMonthlyReport(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/block-reports`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Could not submit monthly block report.' };
+    }
+  },
+
+  async getChallenges() {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/challenges`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getChallenges:', err.message);
+    }
+    return { success: false, challenges: [] };
+  },
+
+  async createChallenge(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/challenges`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Could not submit challenge.' };
+    }
+  },
+
+  async respondToChallenge(challengeId, feedbackText, status = 'IN_PROGRESS') {
+    try {
+      const res = await fetch(`${API_BASE_URL}/monitoring/challenges/${encodeURIComponent(challengeId)}/respond`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ feedback_text: feedbackText, status })
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Could not submit response.' };
+    }
+  },
+
+  async createDistrictBlock(payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/hierarchy/blocks`, {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    } catch (err) {
+      return { success: false, message: 'Unable to create block right now. Please try again.' };
+    }
+  },
+
+  async download33BlockProgressCsv() {
+    const res = await fetch(`${API_BASE_URL}/monitoring/export-progress`, {
+      headers: this.getHeaders()
+    });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Kuzu_Phonics_33Blocks_Progress_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 };

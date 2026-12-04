@@ -13,16 +13,41 @@ INSERT INTO districts (id, name, code) VALUES
 (6, 'Pakyong', 'PKY')
 ON CONFLICT (id) DO NOTHING;
 
--- 2. SEED SAMPLE EDUCATIONAL BLOCKS
+-- 2. SEED ALL 33 EDUCATIONAL BLOCKS OF SIKKIM (6 DISTRICTS)
 INSERT INTO blocks (id, district_id, name, code) VALUES
 (1, 1, 'Gangtok Block', 'GTK-BLK-01'),
 (2, 1, 'Khamdong Block', 'GTK-BLK-02'),
+(9, 1, 'Martam Block', 'GTK-BLK-03'),
+(10, 1, 'Ranka Block', 'GTK-BLK-04'),
+(11, 1, 'Nandok Block', 'GTK-BLK-05'),
+(12, 1, 'Rakdong Tintek Block', 'GTK-BLK-06'),
 (3, 2, 'Namchi Block', 'NAM-BLK-01'),
 (4, 2, 'Jorethang Block', 'NAM-BLK-02'),
+(13, 2, 'Ravangla Block', 'NAM-BLK-03'),
+(14, 2, 'Yangang Block', 'NAM-BLK-04'),
+(15, 2, 'Temi Tarku Block', 'NAM-BLK-05'),
+(16, 2, 'Namthang Block', 'NAM-BLK-06'),
+(17, 2, 'Sikkip Block', 'NAM-BLK-07'),
+(18, 2, 'Wok Sikkip Block', 'NAM-BLK-08'),
 (5, 3, 'Mangan Block', 'MGN-BLK-01'),
+(19, 3, 'Dzongu Block', 'MGN-BLK-02'),
+(20, 3, 'Kabi Tingda Block', 'MGN-BLK-03'),
+(21, 3, 'Chungthang Block', 'MGN-BLK-04'),
 (6, 4, 'Gyalshing Block', 'GYL-BLK-01'),
+(22, 4, 'Dentam Block', 'GYL-BLK-02'),
+(23, 4, 'Hee Martam Block', 'GYL-BLK-03'),
+(24, 4, 'Yuksom Block', 'GYL-BLK-04'),
+(25, 4, 'Chongrang Block', 'GYL-BLK-05'),
 (7, 5, 'Soreng Block', 'SRG-BLK-01'),
-(8, 6, 'Pakyong Block', 'PKY-BLK-01')
+(26, 5, 'Kaluk Block', 'SRG-BLK-02'),
+(27, 5, 'Daramdin Block', 'SRG-BLK-03'),
+(28, 5, 'Mangalbarey Block', 'SRG-BLK-04'),
+(29, 5, 'Baiguney Block', 'SRG-BLK-05'),
+(8, 6, 'Pakyong Block', 'PKY-BLK-01'),
+(30, 6, 'Rongli Block', 'PKY-BLK-02'),
+(31, 6, 'Rhenock Block', 'PKY-BLK-03'),
+(32, 6, 'Regu Block', 'PKY-BLK-04'),
+(33, 6, 'Duga Block', 'PKY-BLK-05')
 ON CONFLICT (id) DO NOTHING;
 
 -- 3. SEED SAMPLE GOVERNMENT PRIMARY SCHOOLS (UDISE+ CODES)

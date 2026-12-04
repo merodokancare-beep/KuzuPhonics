@@ -6,7 +6,7 @@ const config = require('./config/environment');
 const errorHandler = require('./middleware/errorHandler');
 const { authenticateToken, requireRoles } = require('./middleware/auth');
 const { securityHeaders, buildCorsOptions, createRateLimiter, sanitizeRequestPayload } = require('./middleware/security');
-const { memoryStore, saveStore, resetStore, logAuditEvent } = require('./database/db');
+const { memoryStore, saveStore, resetStore, logAuditEvent, isPostgresConnected } = require('./database/db');
 
 // Module Route Imports
 const authRoutes = require('./modules/auth/authRoutes');
@@ -17,6 +17,7 @@ const submissionsRoutes = require('./modules/submissions/submissionsRoutes');
 const verificationsRoutes = require('./modules/verifications/verificationsRoutes');
 const visitsRoutes = require('./modules/visits/visitsRoutes');
 const schoolsRoutes = require('./modules/schools/schoolsRoutes');
+const monitoringRoutes = require('./modules/monitoring/monitoringRoutes');
 
 const app = express();
 
@@ -150,6 +151,8 @@ app.get('/health', (req, res) => {
     status: 'HEALTHY',
     platform: 'Kuzu Phonics Cloud Platform',
     institution: 'DIET Gangtok, Government of Sikkim',
+    storageEngine: isPostgresConnected() ? 'PostgreSQL 16 Relational (25 Normalized Tables)' : 'Local Persistent JSON Store',
+    blocksCount: memoryStore.blocks?.length || 33,
     phonemesCount: memoryStore.phonemes_library?.length || 44,
     curriculumsCount: memoryStore.phonics_curriculums?.length || 9,
     tasksCount: memoryStore.phonics_tasks?.length || 9,
@@ -216,6 +219,7 @@ app.use('/api/v1/submissions', submissionsRoutes);
 app.use('/api/v1/verifications', verificationsRoutes);
 app.use('/api/v1/visits', visitsRoutes);
 app.use('/api/v1/schools', schoolsRoutes);
+app.use('/api/v1/monitoring', monitoringRoutes);
 
 // Root API status (no endpoint enumeration map in production)
 app.get('/api/v1', (req, res) => {

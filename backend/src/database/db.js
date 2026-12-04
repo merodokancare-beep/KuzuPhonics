@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { Pool } = require('pg');
 const config = require('../config/environment');
+const { ensureRelationalSchema, syncAllToPostgres, loadAllFromPostgres } = require('./pgRelationalSync');
 
 let pool = null;
 let isConnected = false;
@@ -9,11 +10,14 @@ let isConnected = false;
 const DATA_DIR = path.join(__dirname, '../../data');
 const STORE_FILE = path.join(DATA_DIR, 'kuzu_store.json');
 
-// Attempt PostgreSQL connection pool
+// Attempt PostgreSQL connection pool (supports Neon, Supabase, Render Postgres & local/SDC Postgres 16)
+const hasExplicitDbUrl = Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
+const isRemotePg = hasExplicitDbUrl && !/(localhost|127\.0\.0\.1|kuzu-postgres)/i.test(config.DATABASE_URL);
 try {
   pool = new Pool({
     connectionString: config.DATABASE_URL,
-    connectionTimeoutMillis: 2000
+    connectionTimeoutMillis: hasExplicitDbUrl ? 8000 : 2000,
+    ...(isRemotePg ? { ssl: { rejectUnauthorized: false } } : {})
   });
 
   pool.on('error', (err) => {
@@ -85,24 +89,56 @@ const PHONEMES_44_LIBRARY = [
 ];
 
 function createDefaultStore() {
-  return {
+  const store = {
     districts: [
-      { id: 1, name: 'Gangtok', code: 'GTK' },
-      { id: 2, name: 'Namchi', code: 'NAM' },
-      { id: 3, name: 'Mangan', code: 'MGN' },
-      { id: 4, name: 'Gyalshing', code: 'GYL' },
-      { id: 5, name: 'Soreng', code: 'SRG' },
-      { id: 6, name: 'Pakyong', code: 'PKY' }
+      { id: 1, name: 'Gangtok', code: 'GTK', diet_name: 'DIET Gangtok' },
+      { id: 2, name: 'Namchi', code: 'NAM', diet_name: 'DIET Namchi' },
+      { id: 3, name: 'Mangan', code: 'MGN', diet_name: 'DIET Gangtok' },
+      { id: 4, name: 'Gyalshing', code: 'GYL', diet_name: 'DIET Gyalshing' },
+      { id: 5, name: 'Soreng', code: 'SRG', diet_name: 'DIET Gyalshing' },
+      { id: 6, name: 'Pakyong', code: 'PKY', diet_name: 'DIET Gangtok' }
     ],
+    // All 33 Educational Blocks of Sikkim mapped across 6 Districts & 3 DIETs
     blocks: [
-      { id: 1, district_id: 1, name: 'Gangtok Block', code: 'GTK-BLK-01' },
-      { id: 2, district_id: 1, name: 'Khamdong Block', code: 'GTK-BLK-02' },
-      { id: 3, district_id: 2, name: 'Namchi Block', code: 'NAM-BLK-01' },
-      { id: 4, district_id: 2, name: 'Jorethang Block', code: 'NAM-BLK-02' },
-      { id: 5, district_id: 3, name: 'Mangan Block', code: 'MGN-BLK-01' },
-      { id: 6, district_id: 4, name: 'Gyalshing Block', code: 'GYL-BLK-01' },
-      { id: 7, district_id: 5, name: 'Soreng Block', code: 'SRG-BLK-01' },
-      { id: 8, district_id: 6, name: 'Pakyong Block', code: 'PKY-BLK-01' }
+      // Gangtok District (6 Blocks - DIET Gangtok)
+      { id: 1, district_id: 1, diet_name: 'DIET Gangtok', name: 'Gangtok Block', code: 'GTK-BLK-01' },
+      { id: 2, district_id: 1, diet_name: 'DIET Gangtok', name: 'Khamdong Block', code: 'GTK-BLK-02' },
+      { id: 9, district_id: 1, diet_name: 'DIET Gangtok', name: 'Martam Block', code: 'GTK-BLK-03' },
+      { id: 10, district_id: 1, diet_name: 'DIET Gangtok', name: 'Ranka Block', code: 'GTK-BLK-04' },
+      { id: 11, district_id: 1, diet_name: 'DIET Gangtok', name: 'Nandok Block', code: 'GTK-BLK-05' },
+      { id: 12, district_id: 1, diet_name: 'DIET Gangtok', name: 'Rakdong Tintek Block', code: 'GTK-BLK-06' },
+      // Namchi District (8 Blocks - DIET Namchi)
+      { id: 3, district_id: 2, diet_name: 'DIET Namchi', name: 'Namchi Block', code: 'NAM-BLK-01' },
+      { id: 4, district_id: 2, diet_name: 'DIET Namchi', name: 'Jorethang Block', code: 'NAM-BLK-02' },
+      { id: 13, district_id: 2, diet_name: 'DIET Namchi', name: 'Ravangla Block', code: 'NAM-BLK-03' },
+      { id: 14, district_id: 2, diet_name: 'DIET Namchi', name: 'Yangang Block', code: 'NAM-BLK-04' },
+      { id: 15, district_id: 2, diet_name: 'DIET Namchi', name: 'Temi Tarku Block', code: 'NAM-BLK-05' },
+      { id: 16, district_id: 2, diet_name: 'DIET Namchi', name: 'Namthang Block', code: 'NAM-BLK-06' },
+      { id: 17, district_id: 2, diet_name: 'DIET Namchi', name: 'Sikkip Block', code: 'NAM-BLK-07' },
+      { id: 18, district_id: 2, diet_name: 'DIET Namchi', name: 'Wok Sikkip Block', code: 'NAM-BLK-08' },
+      // Mangan District (4 Blocks - DIET Gangtok)
+      { id: 5, district_id: 3, diet_name: 'DIET Gangtok', name: 'Mangan Block', code: 'MGN-BLK-01' },
+      { id: 19, district_id: 3, diet_name: 'DIET Gangtok', name: 'Dzongu Block', code: 'MGN-BLK-02' },
+      { id: 20, district_id: 3, diet_name: 'DIET Gangtok', name: 'Kabi Tingda Block', code: 'MGN-BLK-03' },
+      { id: 21, district_id: 3, diet_name: 'DIET Gangtok', name: 'Chungthang Block', code: 'MGN-BLK-04' },
+      // Gyalshing District (5 Blocks - DIET Gyalshing)
+      { id: 6, district_id: 4, diet_name: 'DIET Gyalshing', name: 'Gyalshing Block', code: 'GYL-BLK-01' },
+      { id: 22, district_id: 4, diet_name: 'DIET Gyalshing', name: 'Dentam Block', code: 'GYL-BLK-02' },
+      { id: 23, district_id: 4, diet_name: 'DIET Gyalshing', name: 'Hee Martam Block', code: 'GYL-BLK-03' },
+      { id: 24, district_id: 4, diet_name: 'DIET Gyalshing', name: 'Yuksom Block', code: 'GYL-BLK-04' },
+      { id: 25, district_id: 4, diet_name: 'DIET Gyalshing', name: 'Chongrang Block', code: 'GYL-BLK-05' },
+      // Soreng District (5 Blocks - DIET Gyalshing)
+      { id: 7, district_id: 5, diet_name: 'DIET Gyalshing', name: 'Soreng Block', code: 'SRG-BLK-01' },
+      { id: 26, district_id: 5, diet_name: 'DIET Gyalshing', name: 'Kaluk Block', code: 'SRG-BLK-02' },
+      { id: 27, district_id: 5, diet_name: 'DIET Gyalshing', name: 'Daramdin Block', code: 'SRG-BLK-03' },
+      { id: 28, district_id: 5, diet_name: 'DIET Gyalshing', name: 'Mangalbarey Block', code: 'SRG-BLK-04' },
+      { id: 29, district_id: 5, diet_name: 'DIET Gyalshing', name: 'Baiguney Block', code: 'SRG-BLK-05' },
+      // Pakyong District (5 Blocks - DIET Gangtok)
+      { id: 8, district_id: 6, diet_name: 'DIET Gangtok', name: 'Pakyong Block', code: 'PKY-BLK-01' },
+      { id: 30, district_id: 6, diet_name: 'DIET Gangtok', name: 'Rongli Block', code: 'PKY-BLK-02' },
+      { id: 31, district_id: 6, diet_name: 'DIET Gangtok', name: 'Rhenock Block', code: 'PKY-BLK-03' },
+      { id: 32, district_id: 6, diet_name: 'DIET Gangtok', name: 'Regu Block', code: 'PKY-BLK-04' },
+      { id: 33, district_id: 6, diet_name: 'DIET Gangtok', name: 'Duga Block', code: 'PKY-BLK-05' }
     ],
     schools: [
       { id: 1, udise_code: '11010100101', name: 'Government Primary School Deorali', block_id: 1, district_id: 1, category: 'Government Primary School' },
@@ -115,10 +151,11 @@ function createDefaultStore() {
       { id: 8, udise_code: '11010200308', name: 'Government Primary School Khamdong', block_id: 2, district_id: 1, category: 'Government Primary School' }
     ],
     classes: [
-      { id: 1, code: 'LKG', name: 'Lower Kindergarten (LKG)', age_group: '3–4 Years', target_phonemes_count: 18, description: 'Foundational Stage Year 1 — Core Consonants & Short Vowels', is_active: true },
-      { id: 2, code: 'UKG', name: 'Upper Kindergarten (UKG)', age_group: '4–5 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 2 — Complete 44 Phonemes, Digraphs & Diphthongs', is_active: true },
-      { id: 3, code: 'CLASS-1', name: 'Class I (Foundational Grade 1)', age_group: '5–6 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 3 — CVC Blending, Reading Fluency & Sight Words', is_active: true },
-      { id: 4, code: 'CLASS-2', name: 'Class II (Foundational Grade 2)', age_group: '6–7 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 4 — Decodable Story Reading & Dictation Mastery', is_active: true }
+      { id: 0, code: 'NURSERY', name: 'Nursery (Balvatika-1)', age_group: '3–4 Years', target_phonemes_count: 12, description: 'Foundational Stage Entry — Listening, Sound Discrimination, Rhyming & Environmental Sounds', is_active: true },
+      { id: 1, code: 'LKG', name: 'Lower Kindergarten (LKG)', age_group: '4–5 Years', target_phonemes_count: 18, description: 'Foundational Stage Year 1 — Core Consonants & Short Vowels', is_active: true },
+      { id: 2, code: 'UKG', name: 'Upper Kindergarten (UKG)', age_group: '5–6 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 2 — Complete 44 Phonemes, Digraphs & Diphthongs', is_active: true },
+      { id: 3, code: 'CLASS-1', name: 'Class I (Foundational Grade 1)', age_group: '6–7 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 3 — CVC Blending, Reading Fluency & Sight Words', is_active: true },
+      { id: 4, code: 'CLASS-2', name: 'Class II (Foundational Grade 2)', age_group: '7–8 Years', target_phonemes_count: 44, description: 'Foundational Stage Year 4 — Decodable Story Reading & Dictation Mastery', is_active: true }
     ],
     cms_content: {
       app_title: 'Kuzu Phonics',
@@ -1253,7 +1290,429 @@ function createDefaultStore() {
         submitted_at: '2026-10-20T10:00:00.000Z',
         status: 'CONFIRMED_BY_SUPER_ADMIN'
       }
+    ],
+    // Teacher Weekly Activity Calendar Checklists (5 Prescribed Weekly Activities + Challenges)
+    teacher_weekly_checklists: [
+      {
+        id: 'twc-001',
+        teacher_id: '44444444-4444-4444-4444-444444444444',
+        teacher_name: 'Ms. Anjali Rai',
+        school_id: 1,
+        block_id: 1,
+        district_id: 1,
+        grade: 'LKG',
+        month: 'December 2026',
+        week_label: 'Week 1',
+        activities: [
+          { key: 'listening', label: 'Listening and sound discrimination', status: 'COMPLETED' },
+          { key: 'rhyming', label: 'Rhyming activities', status: 'COMPLETED' },
+          { key: 'letter_sound', label: 'Letter sound activities', status: 'COMPLETED' },
+          { key: 'blending', label: 'Blending and segmenting', status: 'PARTIAL' },
+          { key: 'revision', label: 'Revision through games and activities', status: 'PENDING' }
+        ],
+        completed_count: 3,
+        total_count: 5,
+        completion_percent: 60,
+        monthly_completed: false,
+        challenges: '2 children needed extra visual sound cards for /s/ vs /sh/ discrimination.',
+        support_required: 'Requesting laminated tactile phoneme flashcards from Block Resource Centre.',
+        updated_at: '2026-12-03T10:30:00.000Z'
+      },
+      {
+        id: 'twc-002',
+        teacher_id: '55555555-5555-5555-5555-555555555555',
+        teacher_name: 'Mr. Pemba Sherpa',
+        school_id: 1,
+        block_id: 1,
+        district_id: 1,
+        grade: 'UKG',
+        month: 'December 2026',
+        week_label: 'Week 1',
+        activities: [
+          { key: 'listening', label: 'Listening and sound discrimination', status: 'COMPLETED' },
+          { key: 'rhyming', label: 'Rhyming activities', status: 'COMPLETED' },
+          { key: 'letter_sound', label: 'Letter sound activities', status: 'COMPLETED' },
+          { key: 'blending', label: 'Blending and segmenting', status: 'COMPLETED' },
+          { key: 'revision', label: 'Revision through games and activities', status: 'COMPLETED' }
+        ],
+        completed_count: 5,
+        total_count: 5,
+        completion_percent: 100,
+        monthly_completed: true,
+        challenges: 'None — all UKG learners blended CVC words smoothly.',
+        support_required: 'None',
+        updated_at: '2026-12-03T11:15:00.000Z'
+      }
+    ],
+    // School Head Monthly Checklists, Classroom Observations & Fortnightly Academic Discussions
+    school_head_reviews: [
+      {
+        id: 'shr-001',
+        school_id: 1,
+        school_name: 'Government Primary School Deorali',
+        block_id: 1,
+        district_id: 1,
+        school_head_id: '35353535-3535-3535-3535-111111111111',
+        school_head_name: 'Shri B. K. Gurung (Headmaster - GPS Deorali)',
+        month: 'December 2026',
+        classroom_observations_count: 4,
+        fortnightly_discussions_count: 2,
+        fortnightly_dates: '02 Dec 2026, 16 Dec 2026',
+        fortnightly_discussion_notes: 'Reviewed zero-schwa articulation across Nursery, LKG & UKG; agreed to run paired peer blending games for developing learners.',
+        reviewed_weekly_activities: true,
+        reviewed_monthly_completion: true,
+        reviewed_learning_progress: true,
+        provided_academic_feedback: true,
+        reviewed_photos_videos: true,
+        challenges_faced: 'Shortage of extra sand-trays for Nursery & LKG morning circle drills.',
+        academic_support_provided: 'Modeled 10-minute sound-blending routine in LKG classroom and shared DIET mouth-shape posters.',
+        support_required: 'Need 2 additional DIET TLM sound-card kits from Gangtok Block Resource Centre.',
+        evidence_photos: ['assets/kuzu_mascot.jpg'],
+        teacher_feedbacks: [
+          {
+            id: 'tfb-001',
+            teacher_id: '44444444-4444-4444-4444-444444444444',
+            teacher_name: 'Ms. Anjali Rai',
+            grade: 'LKG',
+            feedback_text: 'Strong kinesthetic actions during /s/ and /a/ drills. Try pairing beginner students with proficient peers during blending.',
+            given_by: 'Shri B. K. Gurung (Headmaster)',
+            created_at: '2026-12-02T14:20:00.000Z'
+          }
+        ],
+        submitted_at: '2026-12-03T15:00:00.000Z'
+      }
+    ],
+    // Block-Level Consolidated Monthly Feedback Reports to DIET Master User
+    block_monthly_reports: [
+      {
+        id: 'bmr-001',
+        block_id: 1,
+        block_name: 'Gangtok Block',
+        district_id: 1,
+        district_name: 'Gangtok',
+        submitted_by_id: '33333333-3333-3333-3333-333333333333',
+        submitted_by_name: 'Smt. D. Lepcha (BRCC - Gangtok Block)',
+        month: 'December 2026',
+        total_visits_in_month: 6,
+        schools_covered: 2,
+        key_observations: 'Daily 15-minute synthetic phonics drills are running consistently in Deorali and Tadong clusters; strong children engagement.',
+        academic_handholding_summary: 'Conducted onsite demonstration of Fred-Talk blending and verified School Head fortnightly discussion registers.',
+        unresolved_challenges: '2 remote classrooms need printed TLM flashcard refills.',
+        recommendations: 'Dispatch additional laminated phoneme decks from DIET Gangtok before next monthly cluster meet.',
+        submitted_at: '2026-12-03T16:10:00.000Z'
+      }
+    ],
+    // Two-Way Challenges & Academic Handholding Tracker (Teacher / School Head / Block -> DIET)
+    implementation_challenges: [
+      {
+        id: 'chg-001',
+        reported_by_id: '44444444-4444-4444-4444-444444444444',
+        reported_by_name: 'Ms. Anjali Rai',
+        reported_by_role: 'TEACHER',
+        school_id: 1,
+        school_name: 'Government Primary School Deorali',
+        block_id: 1,
+        block_name: 'Gangtok Block',
+        district_id: 1,
+        district_name: 'Gangtok',
+        grade: 'LKG',
+        month: 'December 2026',
+        category: 'TLM / Resources',
+        challenge_text: 'Need extra tactile sand-tray sets and laminated consonant-blend flashcards for larger LKG batch.',
+        support_required: '2 TLM kits from Gangtok Block / DIET Gangtok',
+        status: 'IN_PROGRESS',
+        responses: [
+          {
+            id: 'resp-001',
+            responder_id: '33333333-3333-3333-3333-333333333333',
+            responder_name: 'Smt. D. Lepcha (BRCC - Gangtok Block)',
+            responder_role: 'BLOCK_ADMIN',
+            feedback_text: 'Noted during school visit! 2 DIET phonics TLM kits are scheduled for delivery during Friday cluster visit.',
+            created_at: '2026-12-03T12:00:00.000Z'
+          }
+        ],
+        created_at: '2026-12-02T11:30:00.000Z',
+        resolved_at: null
+      },
+      {
+        id: 'chg-002',
+        reported_by_id: '35353535-3535-3535-3535-111111111111',
+        reported_by_name: 'Shri B. K. Gurung (Headmaster - GPS Deorali)',
+        reported_by_role: 'SCHOOL_USER',
+        school_id: 1,
+        school_name: 'Government Primary School Deorali',
+        block_id: 1,
+        block_name: 'Gangtok Block',
+        district_id: 1,
+        district_name: 'Gangtok',
+        grade: 'ALL',
+        month: 'December 2026',
+        category: 'Academic Mentoring',
+        challenge_text: 'Requesting DIET resource person demo on zero-schwa consonant blends for newly joined Nursery/LKG teachers.',
+        support_required: '30-min online or onsite DIET Gangtok demonstration session',
+        status: 'OPEN',
+        responses: [],
+        created_at: '2026-12-03T09:15:00.000Z',
+        resolved_at: null
+      }
     ]
+  };
+
+  // Enrich statewide demo records across 28 of 33 Sikkim Blocks so Master, District, Block, School & Teacher dashboards display rich realistic figures immediately
+  const distById = new Map(store.districts.map(d => [d.id, d]));
+
+  // Seed realistic weekly checklists for remaining approved teachers (Namchi LKG/UKG & Mangan LKG)
+  const extraTeacherChecklists = [
+    { id: 'twc-003', teacher_id: '66666666-6666-6666-6666-666666666666', teacher_name: 'Smt. Karma Bhutia', school_id: 3, block_id: 3, district_id: 2, grade: 'LKG', pct: 80, done: 4 },
+    { id: 'twc-004', teacher_id: '77777777-7777-7777-7777-777777777777', teacher_name: 'Mr. Tenzing Lepcha', school_id: 3, block_id: 3, district_id: 2, grade: 'UKG', pct: 100, done: 5 },
+    { id: 'twc-005', teacher_id: '88888888-8888-8888-8888-888888888888', teacher_name: 'Ms. Sonam Doma', school_id: 4, block_id: 5, district_id: 3, grade: 'LKG', pct: 80, done: 4 }
+  ];
+  extraTeacherChecklists.forEach(tc => {
+    store.teacher_weekly_checklists.push({
+      id: tc.id,
+      teacher_id: tc.teacher_id,
+      teacher_name: tc.teacher_name,
+      school_id: tc.school_id,
+      block_id: tc.block_id,
+      district_id: tc.district_id,
+      grade: tc.grade,
+      month: 'December 2026',
+      week_label: 'Week 1',
+      activities: [
+        { key: 'listening', label: 'Listening and sound discrimination', status: 'COMPLETED' },
+        { key: 'rhyming', label: 'Rhyming activities', status: 'COMPLETED' },
+        { key: 'letter_sound', label: 'Letter sound activities', status: 'COMPLETED' },
+        { key: 'blending', label: 'Blending and segmenting', status: tc.done >= 4 ? 'COMPLETED' : 'PARTIAL' },
+        { key: 'revision', label: 'Revision through games and activities', status: tc.done >= 5 ? 'COMPLETED' : 'PENDING' }
+      ],
+      completed_count: tc.done,
+      total_count: 5,
+      completion_percent: tc.pct,
+      monthly_completed: tc.done >= 4,
+      challenges: 'None',
+      support_required: 'None',
+      updated_at: '2026-12-03T12:10:00.000Z'
+    });
+  });
+
+  // Seed realistic evidence submissions for additional approved teachers so "Teachers uploading learning evidence" is ~80%
+  const extraSubs = [
+    { id: 'd0000000-0000-0000-0000-000000000002', teacher_id: '55555555-5555-5555-5555-555555555555', school_id: 1, block_id: 1, district_id: 1, task_id: 2, notes: 'UKG students blended /s/-/a/-/t/ and /p/-/i/-/n/ fluently.' },
+    { id: 'd0000000-0000-0000-0000-000000000003', teacher_id: '66666666-6666-6666-6666-666666666666', school_id: 3, block_id: 3, district_id: 2, task_id: 1, notes: 'Namchi LKG sound jump circle drill completed with full participation.' },
+    { id: 'd0000000-0000-0000-0000-000000000004', teacher_id: '77777777-7777-7777-7777-777777777777', school_id: 3, block_id: 3, district_id: 2, task_id: 2, notes: 'UKG CVC blending drill recorded and verified with flashcards.' },
+    { id: 'd0000000-0000-0000-0000-000000000005', teacher_id: '88888888-8888-8888-8888-888888888888', school_id: 4, block_id: 5, district_id: 3, task_id: 1, notes: 'Mangan LKG tactile sand-tray tracing & pure sound repetition.' }
+  ];
+  extraSubs.forEach((es, idx) => {
+    store.submissions.push({
+      id: es.id,
+      progress_id: `c0000000-0000-0000-0000-00000000001${idx}`,
+      task_id: es.task_id,
+      teacher_id: es.teacher_id,
+      school_id: es.school_id,
+      block_id: es.block_id,
+      district_id: es.district_id,
+      video_url: 'assets/videos/drill_stage1.mp4',
+      video_poster_url: 'assets/kuzu_mascot.jpg',
+      video_duration_seconds: 88 + idx * 5,
+      video_raw_size_bytes: 78000000,
+      video_compressed_size_bytes: 11200000,
+      portfolio_photos: [{ url: 'assets/kuzu_mascot.jpg', caption: 'Classroom Phonics Activity', geo: 'Sikkim' }],
+      student_rubric_summary: { total_students: 14, beginner_count: 2, developing_count: 6, proficient_count: 6 },
+      anecdotal_what_happened: es.notes,
+      anecdotal_next_steps: 'Continue daily 15-min zero-schwa drill.',
+      verification_status: 'APPROVED',
+      submitted_at: '2026-12-02T10:00:00.000Z'
+    });
+  });
+
+  // Seed School Head Monthly Reviews for 6 of 8 core schools (~75% observations & discussions)
+  const extraSchoolReviews = [
+    { id: 'shr-002', school_id: 2, head: 'Smt. L. Tamang (Headmaster - GPS Tadong)', obs: 3, disc: 2, notes: 'Conducted fortnightly review of LKG sound discrimination and phoneme charts.' },
+    { id: 'shr-003', school_id: 3, head: 'Shri P. T. Bhutia (Headmaster - GPS Namchi Central)', obs: 5, disc: 2, notes: 'Observed Nursery, LKG & UKG drills; strong blending progress in UKG.' },
+    { id: 'shr-004', school_id: 4, head: 'Smt. T. Lepcha (Headmaster - GPS Mangan Bazaar)', obs: 4, disc: 2, notes: 'Reviewed weekly checklists and guided new LKG teacher on zero-schwa modeling.' },
+    { id: 'shr-005', school_id: 5, head: 'Shri R. Subba (Headmaster - GPS Gyalshing)', obs: 3, disc: 1, notes: 'Observed classroom activities; requested additional Kuzu phonics flashcards.' },
+    { id: 'shr-006', school_id: 6, head: 'Smt. K. Rai (Headmaster - GPS Soreng Upper)', obs: 4, disc: 2, notes: 'Fortnightly discussions held on 01 Dec and 15 Dec covering rhyming games.' },
+    { id: 'shr-007', school_id: 7, head: 'Shri M. Gurung (Headmaster - GPS Pakyong Village)', obs: 3, disc: 0, notes: 'Classroom observations completed; fortnightly meeting scheduled for next week.' }
+  ];
+  extraSchoolReviews.forEach(er => {
+    const sch = store.schools.find(s => s.id === er.school_id);
+    if (!sch) return;
+    store.school_head_reviews.push({
+      id: er.id,
+      school_id: sch.id,
+      school_name: sch.name,
+      block_id: sch.block_id,
+      district_id: sch.district_id,
+      school_head_id: `sh-seed-${sch.id}`,
+      school_head_name: er.head,
+      month: 'December 2026',
+      classroom_observations_count: er.obs,
+      fortnightly_discussions_count: er.disc,
+      fortnightly_dates: er.disc >= 2 ? '02 Dec 2026, 16 Dec 2026' : (er.disc === 1 ? '04 Dec 2026' : ''),
+      fortnightly_discussion_notes: er.notes,
+      reviewed_weekly_activities: true,
+      reviewed_monthly_completion: true,
+      reviewed_learning_progress: true,
+      provided_academic_feedback: true,
+      reviewed_photos_videos: true,
+      challenges_faced: 'Intermittent hill network during video uploads.',
+      academic_support_provided: 'Guided teachers on offline caching and daily 15-min morning drills.',
+      support_required: 'None',
+      evidence_photos: ['assets/kuzu_mascot.jpg'],
+      teacher_feedbacks: [],
+      submitted_at: '2026-12-03T13:30:00.000Z'
+    });
+  });
+
+  // Seed Block Visits (8-Point Checklist) & Consolidated Monthly Reports across 28 of 33 Blocks
+  // (Leaving 5 remote blocks as Partial/Pending so color-coded statuses & reminders look realistic!)
+  const pendingBlockIds = new Set([21, 25, 29, 32, 33]);
+  store.blocks.forEach((blk, idx) => {
+    if (pendingBlockIds.has(blk.id)) return;
+    const dist = distById.get(blk.district_id);
+    const matchingSchool = store.schools.find(s => s.block_id === blk.id) || store.schools.find(s => s.district_id === blk.district_id) || store.schools[0];
+
+    // Add 2 visits per active block (skip duplicating Gangtok's already-seeded visits)
+    const visitsToAdd = blk.id === 1 ? 1 : 2;
+    for (let v = 0; v < visitsToAdd; v++) {
+      store.school_visits.push({
+        id: `v-seed-${blk.id}-${v + 1}`,
+        block_admin_id: `brcc-seed-${blk.id}`,
+        block_admin_name: `AEO / CRCC (${blk.name})`,
+        block_admin_role: 'BLOCK_ADMIN',
+        school_id: matchingSchool.id,
+        school_name: matchingSchool.name,
+        school_udise: matchingSchool.udise_code,
+        block_id: blk.id,
+        block_name: blk.name,
+        district_id: blk.district_id,
+        district_name: dist ? dist.name : '',
+        visit_date: `2026-12-${String(Math.min(28, 1 + ((idx + v) % 18))).padStart(2, '0')}`,
+        month: 'December 2026',
+        visit_purpose: 'Monthly Kuzu Phonics Academic Mentoring & Checklist Verification',
+        monthly_activity_status: idx % 7 === 0 ? 'IN_PROGRESS' : 'COMPLETED',
+        checklist_8: {
+          activities_regular: 'YES',
+          calendar_aligned: 'YES',
+          tlm_utilized: idx % 5 === 0 ? 'PARTIALLY' : 'YES',
+          children_participating: 'YES',
+          progress_records: 'YES',
+          head_observations: 'YES',
+          fortnightly_discussions: idx % 6 === 0 ? 'PARTIALLY' : 'YES',
+          evidence_uploaded: 'YES'
+        },
+        challenges_observed: idx % 5 === 0 ? 'Additional phonics sound-cards needed for new Nursery admissions.' : 'None',
+        academic_support_provided: 'Conducted onsite zero-schwa phonics demonstration and reviewed student HPC progress.',
+        remarks_followup: 'Follow-up scheduled for next fortnightly cluster review.',
+        findings_experience: `Verified daily 15-min Kuzu Phonics activities in ${blk.name}; strong student enthusiasm and active teacher participation.`,
+        photos: ['assets/kuzu_mascot.jpg'],
+        created_at: '2026-12-03T10:00:00.000Z'
+      });
+    }
+
+    // Submit Consolidated Monthly Block Report for 27 of 33 Blocks (~82%)
+    if (blk.id !== 1 && blk.id !== 18) {
+      store.block_monthly_reports.push({
+        id: `bmr-seed-${blk.id}`,
+        block_id: blk.id,
+        block_name: blk.name,
+        district_id: blk.district_id,
+        district_name: dist ? dist.name : '',
+        submitted_by_id: `brcc-seed-${blk.id}`,
+        submitted_by_name: `AEO / CRCC (${blk.name})`,
+        month: 'December 2026',
+        total_visits_in_month: visitsToAdd,
+        schools_covered: 1,
+        key_observations: `Schools in ${blk.name} are following the prescribed Kuzu Phonics calendar with active Nursery, LKG & UKG participation.`,
+        academic_handholding_summary: 'Provided classroom demonstration of pure phoneme articulation and blending routines.',
+        unresolved_challenges: idx % 5 === 0 ? 'Printed TLM flashcard replenishment requested.' : 'None',
+        recommendations: 'Continue monthly DIET cluster mentoring and share updated rhyme videos.',
+        submitted_at: '2026-12-03T15:30:00.000Z'
+      });
+    }
+  });
+
+  // Add realistic open challenges across other Districts/Blocks so every filter shows meaningful handholding items
+  const extraChallenges = [
+    { id: 'chg-003', role: 'TEACHER', name: 'Smt. Karma Bhutia', sch: 3, blk: 3, dist: 2, grade: 'LKG', cat: 'TLM / Resources', text: 'Need extra large-print rhyming word posters for GPS Namchi Central LKG room.', sup: 'Requesting DIET Namchi poster kit', status: 'OPEN' },
+    { id: 'chg-004', role: 'BLOCK_ADMIN', name: 'Smt. P. Bhutia (BRCC - Mangan Block)', sch: 4, blk: 5, dist: 3, grade: 'ALL', cat: 'Connectivity / Offline Sync', text: 'Upper Dzongu & Chungthang cluster teachers need refresher on offline video compression sync.', sup: 'Short bilingual visual guide from DIET Gangtok', status: 'OPEN' },
+    { id: 'chg-005', role: 'SCHOOL_USER', name: 'Shri R. Subba (Headmaster - GPS Gyalshing)', sch: 5, blk: 6, dist: 4, grade: 'NURSERY', cat: 'Academic Mentoring', text: 'Newly appointed Nursery teacher requested model demo on listening & sound discrimination games.', sup: 'DIET Gyalshing resource person visit', status: 'IN_PROGRESS' },
+    { id: 'chg-006', role: 'BLOCK_ADMIN', name: 'AEO / CRCC (Pakyong Block)', sch: 7, blk: 8, dist: 6, grade: 'UKG', cat: 'Classroom Implementation', text: 'Two schools requested extra blending word-ladder practice sheets for UKG.', sup: 'Printable PDF bundle via Kuzu Phonics CMS', status: 'OPEN' }
+  ];
+  extraChallenges.forEach(ec => {
+    const sch = store.schools.find(s => s.id === ec.sch);
+    const blk = store.blocks.find(b => b.id === ec.blk);
+    const dist = distById.get(ec.dist);
+    store.implementation_challenges.push({
+      id: ec.id,
+      reported_by_id: `seed-rep-${ec.id}`,
+      reported_by_name: ec.name,
+      reported_by_role: ec.role,
+      school_id: ec.sch,
+      school_name: sch ? sch.name : '',
+      block_id: ec.blk,
+      block_name: blk ? blk.name : '',
+      district_id: ec.dist,
+      district_name: dist ? dist.name : '',
+      grade: ec.grade,
+      month: 'December 2026',
+      category: ec.cat,
+      challenge_text: ec.text,
+      support_required: ec.sup,
+      status: ec.status,
+      responses: [],
+      created_at: '2026-12-03T11:00:00.000Z',
+      resolved_at: null
+    });
+  });
+
+  return store;
+}
+
+function mergeWithDefaults(parsed) {
+  const defaults = createDefaultStore();
+  const existingUsers = Array.isArray(parsed.users) ? parsed.users : [];
+  const mergedUsers = [
+    ...existingUsers,
+    ...defaults.users.filter(du => !existingUsers.some(eu => eu.id === du.id))
+  ];
+  const existingDistricts = Array.isArray(parsed.districts) ? parsed.districts : [];
+  const mergedDistricts = (existingDistricts.length ? existingDistricts : defaults.districts).map(d => {
+    const def = defaults.districts.find(dd => Number(dd.id) === Number(d.id));
+    return { ...def, ...d, diet_name: d.diet_name || def?.diet_name || 'DIET Gangtok' };
+  });
+  const existingBlocks = Array.isArray(parsed.blocks) ? parsed.blocks : [];
+  const mergedBlocks = [
+    ...existingBlocks.map(b => {
+      const def = defaults.blocks.find(db => Number(db.id) === Number(b.id));
+      return { ...def, ...b, diet_name: b.diet_name || def?.diet_name || 'DIET Gangtok' };
+    }),
+    ...defaults.blocks.filter(db => !existingBlocks.some(eb => Number(eb.id) === Number(db.id)))
+  ];
+  const existingClasses = Array.isArray(parsed.classes) ? parsed.classes : [];
+  const mergedClasses = [
+    ...defaults.classes.filter(dc => !existingClasses.some(ec => ec.code === dc.code)),
+    ...existingClasses
+  ];
+  return {
+    ...defaults,
+    ...parsed,
+    districts: mergedDistricts,
+    blocks: mergedBlocks,
+    users: mergedUsers,
+    classes: mergedClasses.length ? mergedClasses : defaults.classes,
+    cms_content: parsed.cms_content ? { ...defaults.cms_content, ...parsed.cms_content } : defaults.cms_content,
+    phonemes_library: parsed.phonemes_library?.length ? parsed.phonemes_library : defaults.phonemes_library,
+    students: parsed.students?.length ? parsed.students : defaults.students,
+    student_assessments: parsed.student_assessments || defaults.student_assessments,
+    audit_logs: parsed.audit_logs || defaults.audit_logs,
+    notifications: parsed.notifications?.length ? parsed.notifications : defaults.notifications,
+    school_visits: Array.isArray(parsed.school_visits) && parsed.school_visits.length ? parsed.school_visits : defaults.school_visits,
+    school_nominations: Array.isArray(parsed.school_nominations) && parsed.school_nominations.length ? parsed.school_nominations : defaults.school_nominations,
+    teacher_weekly_checklists: Array.isArray(parsed.teacher_weekly_checklists) && parsed.teacher_weekly_checklists.length ? parsed.teacher_weekly_checklists : defaults.teacher_weekly_checklists,
+    school_head_reviews: Array.isArray(parsed.school_head_reviews) && parsed.school_head_reviews.length ? parsed.school_head_reviews : defaults.school_head_reviews,
+    block_monthly_reports: Array.isArray(parsed.block_monthly_reports) && parsed.block_monthly_reports.length ? parsed.block_monthly_reports : defaults.block_monthly_reports,
+    implementation_challenges: Array.isArray(parsed.implementation_challenges) && parsed.implementation_challenges.length ? parsed.implementation_challenges : defaults.implementation_challenges
   };
 }
 
@@ -1266,34 +1725,16 @@ function loadStore() {
     if (fs.existsSync(STORE_FILE)) {
       const raw = fs.readFileSync(STORE_FILE, 'utf8');
       const parsed = JSON.parse(raw);
-      const defaults = createDefaultStore();
-      // Merge any newly added default collections (like phonemes_library, students, audit_logs, notifications)
-      const existingUsers = Array.isArray(parsed.users) ? parsed.users : [];
-      const mergedUsers = [
-        ...existingUsers,
-        ...defaults.users.filter(du => !existingUsers.some(eu => eu.id === du.id))
-      ];
-      const merged = {
-        ...defaults,
-        ...parsed,
-        users: mergedUsers,
-        classes: Array.isArray(parsed.classes) && parsed.classes.length ? parsed.classes : defaults.classes,
-        cms_content: parsed.cms_content ? { ...defaults.cms_content, ...parsed.cms_content } : defaults.cms_content,
-        phonemes_library: parsed.phonemes_library?.length ? parsed.phonemes_library : defaults.phonemes_library,
-        students: parsed.students?.length ? parsed.students : defaults.students,
-        student_assessments: parsed.student_assessments || defaults.student_assessments,
-        audit_logs: parsed.audit_logs || defaults.audit_logs,
-        notifications: parsed.notifications?.length ? parsed.notifications : defaults.notifications,
-        school_visits: Array.isArray(parsed.school_visits) && parsed.school_visits.length ? parsed.school_visits : defaults.school_visits,
-        school_nominations: Array.isArray(parsed.school_nominations) && parsed.school_nominations.length ? parsed.school_nominations : defaults.school_nominations
-      };
-      return merged;
+      return mergeWithDefaults(parsed);
     }
   } catch (err) {
     console.warn('[Data Layer] Could not read persistent JSON store, initializing fresh seed:', err.message);
   }
   const initial = createDefaultStore();
-  saveStoreData(initial);
+  try {
+    if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(STORE_FILE, JSON.stringify(initial), 'utf8');
+  } catch (_) {}
   return initial;
 }
 
@@ -1304,6 +1745,15 @@ function loadStore() {
 let isDirty = false;
 let isWriting = false;
 let writeTimer = null;
+
+async function persistStateToPostgres() {
+  if (!isConnected || !pool) return;
+  try {
+    await syncAllToPostgres(pool, memoryStore);
+  } catch (err) {
+    console.warn('[PostgreSQL Relational Sync Warning]', err.message);
+  }
+}
 
 async function flushStoreToDisk() {
   if (isWriting || !isDirty) return;
@@ -1317,6 +1767,8 @@ async function flushStoreToDisk() {
     const jsonStr = JSON.stringify(memoryStore);
     await fs.promises.writeFile(tmpFile, jsonStr, 'utf8');
     await fs.promises.rename(tmpFile, STORE_FILE);
+    // Persist directly to all 25 normalized PostgreSQL relational tables whenever connected
+    await persistStateToPostgres();
   } catch (err) {
     console.warn('[Data Layer] Async store write warning:', err.message);
     isDirty = true;
@@ -1347,7 +1799,11 @@ function saveStore(immediate = false) {
       if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
       }
-      fs.writeFileSync(STORE_FILE, JSON.stringify(memoryStore), 'utf8');
+      const jsonStr = JSON.stringify(memoryStore);
+      fs.writeFileSync(STORE_FILE, jsonStr, 'utf8');
+      if (isConnected && pool) {
+        persistStateToPostgres().catch(() => {});
+      }
       isDirty = false;
     } catch (err) {
       console.warn('[Data Layer] Synchronous flush failed:', err.message);
@@ -1444,14 +1900,34 @@ async function testConnection() {
   try {
     const client = await pool.connect();
     isConnected = true;
-    client.release();
-    console.log('[PostgreSQL] Connected successfully to PostgreSQL 16 Enterprise');
+    try {
+      await ensureRelationalSchema(client);
+    } finally {
+      client.release();
+    }
+
+    const pgData = await loadAllFromPostgres(pool);
+    if (pgData) {
+      const hydrated = mergeWithDefaults(pgData);
+      Object.keys(hydrated).forEach(k => {
+        memoryStore[k] = hydrated[k];
+      });
+      rebuildIndexes();
+      console.log(`[PostgreSQL] Connected & hydrated 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.users?.length || 0} users, ${memoryStore.school_visits?.length || 0} visits).`);
+    } else {
+      await syncAllToPostgres(pool, memoryStore);
+      console.log(`[PostgreSQL] Connected & seeded all 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.users?.length || 0} users).`);
+    }
     return true;
   } catch (err) {
     isConnected = false;
-    console.log(`[Data Layer] Persistent local store active at ${STORE_FILE} (44 phonemes, 9 curriculums, 6 Sikkim districts).`);
+    console.log(`[Data Layer] Persistent local store active at ${STORE_FILE} (${memoryStore.blocks?.length || 33} blocks, 44 phonemes, 6 Sikkim districts).`);
     return false;
   }
+}
+
+function isPostgresConnected() {
+  return isConnected;
 }
 
 async function query(text, params = []) {
@@ -1464,6 +1940,7 @@ async function query(text, params = []) {
 module.exports = {
   pool,
   testConnection,
+  isPostgresConnected,
   query,
   memoryStore,
   saveStore,

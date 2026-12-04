@@ -527,17 +527,25 @@ async function createBlock(req, res) {
 
   const nextId = memoryStore.blocks.reduce((max, b) => Math.max(max, Number(b.id) || 0), 0) + 1;
   const dist = memoryStore.districts.find(d => Number(d.id) === targetDistrictId);
-  const cleanCode = code ? String(code).trim().toUpperCase() : `${dist?.code || 'BLK'}-BLK-0${nextId}`;
+  const cleanName = String(name).trim();
+  const cleanCode = code ? String(code).trim().toUpperCase() : `${dist?.code || 'BLK'}-BLK-${String(nextId).padStart(2, '0')}`;
+
+  if (memoryStore.blocks.some(b => Number(b.district_id) === targetDistrictId && b.name.toLowerCase() === cleanName.toLowerCase())) {
+    return res.status(409).json({ success: false, message: `Block "${cleanName}" already exists in this district.` });
+  }
+
   const newBlock = {
     id: nextId,
     district_id: targetDistrictId,
-    name: String(name).trim(),
+    diet_name: dist?.diet_name || 'DIET Gangtok',
+    name: cleanName,
     code: cleanCode
   };
   memoryStore.blocks.push(newBlock);
+  rebuildIndexes();
   saveStore();
   logAuditEvent(req.user?.id, 'BLOCK_CREATED', 'blocks', newBlock.id, newBlock);
-  return res.status(201).json({ success: true, message: `Block "${newBlock.name}" created.`, block: newBlock });
+  return res.status(201).json({ success: true, message: `Block "${newBlock.name}" (${newBlock.code}) created under ${dist?.name || 'your'} District.`, block: newBlock });
 }
 
 async function updateBlock(req, res) {
