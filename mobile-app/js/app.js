@@ -4368,7 +4368,7 @@ const App = {
     const match = WAV_MAP[key] || WAV_MAP[firstToken] || WAV_MAP[firstToken[0]] || { wav: 's', label: `/${key}/` };
     return {
       wav: match.wav,
-      wavUrl: `assets/phonemes/${match.wav}.wav`,
+      wavUrl: `assets/phonemes/${match.wav}.wav?v=2`,
       ipa: match.label.split(' ')[0],
       label: match.label,
       tts: match.label,
@@ -4376,21 +4376,56 @@ const App = {
     };
   },
 
-  // Plays the authentic ABC Phonics Chant .wav file (Tora the Teacher style: Letter name + repeated sound + sample word)
-  playPureAcousticPhoneme(rawGrapheme = '') {
+  preloadStagePhonemes(stageSounds = []) {
+    (stageSounds || []).forEach(snd => {
+      const info = this.getPurePhonemePronunciation(snd.grapheme);
+      if (!this.phonemeAudioCache[info.wav]) {
+        try {
+          const a = new Audio(info.wavUrl);
+          a.preload = 'auto';
+          this.phonemeAudioCache[info.wav] = a;
+        } catch (_) {}
+      }
+    });
+  },
+
+  // Plays the authentic ABC Phonics Chant .wav file (cached for instant playback + automatic speech fallback)
+  playPureAcousticPhoneme(rawGrapheme = '', sampleWord = '') {
     const info = this.getPurePhonemePronunciation(rawGrapheme);
     if ('speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch (e) {}
     }
+
+    const fallbackSpeak = () => {
+      const spoken = sampleWord
+        ? `${rawGrapheme}, as in ${sampleWord}`
+        : `${info.label.replace(/\/[^/]+\//g, '').replace(/[()]/g, '').trim() || rawGrapheme}`;
+      this.speakPhonemeText(spoken);
+    };
+
     try {
       if (this.currentPhonemeAudio) {
         this.currentPhonemeAudio.pause();
         this.currentPhonemeAudio.currentTime = 0;
       }
-      this.currentPhonemeAudio = new Audio(info.wavUrl);
-      this.currentPhonemeAudio.volume = 1.0;
-      this.currentPhonemeAudio.play().catch(() => {});
-    } catch (e) {}
+      let audio = this.phonemeAudioCache[info.wav];
+      if (!audio) {
+        audio = new Audio(info.wavUrl);
+        audio.preload = 'auto';
+        this.phonemeAudioCache[info.wav] = audio;
+      } else {
+        audio.currentTime = 0;
+      }
+      audio.volume = 1.0;
+      audio.onerror = () => fallbackSpeak();
+      this.currentPhonemeAudio = audio;
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => fallbackSpeak());
+      }
+    } catch (e) {
+      fallbackSpeak();
+    }
     return info;
   },
 
@@ -4407,7 +4442,7 @@ const App = {
         }, 380);
       }
     }
-    const pure = this.playPureAcousticPhoneme(rawGrapheme);
+    const pure = this.playPureAcousticPhoneme(rawGrapheme, sampleWord);
     this.showToast(`🔊 Letter "${rawGrapheme}" Jolly Phonics Sound: ${pure.label}${sampleWord ? ` (as in "${sampleWord}")` : ''}`);
   },
 
@@ -6418,6 +6453,7 @@ const App = {
     }
 
     if (soundsBar && currentStage) {
+      this.preloadStagePhonemes(currentStage.sounds);
       soundsBar.innerHTML = currentStage.sounds.map((s, idx) => {
         const isSelected = idx === this.kuzuStudioSoundIdx;
         return `
