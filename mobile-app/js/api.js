@@ -1714,6 +1714,19 @@ const ApiService = {
     }
   },
 
+  async getTeachersGuide(grade = '') {
+    try {
+      const q = grade && grade !== 'ALL' ? `?grade=${encodeURIComponent(grade)}` : '';
+      const res = await apiFetch(`${API_BASE_URL}/phonics/teachers-guide${q}`, {
+        headers: this.getHeaders()
+      });
+      if (res.ok) return await res.json();
+    } catch (err) {
+      console.warn('[API Warning] getTeachersGuide:', err.message);
+    }
+    return { success: false };
+  },
+
   async download33BlockProgressCsv() {
     const res = await fetch(`${API_BASE_URL}/monitoring/export-progress`, {
       headers: this.getHeaders()

@@ -340,13 +340,15 @@ const MonitoringUI = {
       gradeEl.value = this.currentUser.assigned_grade;
     }
     const data = await ApiService.getTeacherCalendar();
-    const monthVal = document.getElementById('teacherCalMonth')?.value || 'December 2026';
+    const monthVal = document.getElementById('teacherCalMonth')?.value || 'March 2027';
     const weekVal = document.getElementById('teacherCalWeek')?.value || 'Week 1';
     const gradeVal = (document.getElementById('teacherCalGrade')?.value || 'LKG').toUpperCase();
 
     const chEl = document.getElementById('teacherCalChallenges');
     const supEl = document.getElementById('teacherCalSupport');
     const monChk = document.getElementById('teacherCalMonthlyDone');
+    const refWorkedEl = document.getElementById('teacherCalRefWorked');
+    const refSupportEl = document.getElementById('teacherCalRefSupport');
 
     const match = (data.checklists || []).find(
       c => c.month === monthVal && c.week_label === weekVal && String(c.grade || '').toUpperCase() === gradeVal
@@ -356,6 +358,9 @@ const MonitoringUI = {
       if (chEl) chEl.value = match.challenges || '';
       if (supEl) supEl.value = match.support_required || '';
       if (monChk) monChk.checked = Boolean(match.monthly_completed);
+      if (refWorkedEl) refWorkedEl.value = match.reflection_worked_well || '';
+      if (refSupportEl) refSupportEl.value = match.reflection_needs_support || '';
+      this._savedUkgReadiness = Array.isArray(match.ukg_readiness_checked) ? match.ukg_readiness_checked : [];
     } else {
       const defaults = Array.isArray(data.defaultActivities) && data.defaultActivities.length
         ? data.defaultActivities
@@ -370,12 +375,193 @@ const MonitoringUI = {
       if (chEl) chEl.value = '';
       if (supEl) supEl.value = '';
       if (monChk) monChk.checked = false;
+      if (refWorkedEl) refWorkedEl.value = '';
+      if (refSupportEl) refSupportEl.value = '';
+      this._savedUkgReadiness = [];
     }
     this.renderTeacherWeeklyActivities();
+    await this.renderTeacherCalendarGuideBanner(gradeVal, monthVal, weekVal);
 
     // Load Teacher's reported challenges & mentor responses
     const chData = await ApiService.getChallenges();
     this.renderChallengesList('teacherChallengesFeed', chData.challenges || [], false);
+  },
+
+  async ensureTeachersGuidesLoaded() {
+    if (this._teachersGuides2027) return this._teachersGuides2027;
+    const res = await ApiService.getTeachersGuide();
+    if (res && res.success && res.guides) {
+      this._teachersGuides2027 = res.guides;
+    }
+    return this._teachersGuides2027 || null;
+  },
+
+  async renderTeacherCalendarGuideBanner(gradeVal, monthVal, weekVal) {
+    const guides = await this.ensureTeachersGuidesLoaded();
+    const gKey = ['NURSERY', 'LKG', 'UKG'].includes(gradeVal) ? gradeVal : 'LKG';
+    const guide = guides?.[gKey];
+    const titleEl = document.getElementById('teacherCalGuideTitle');
+    const metaEl = document.getElementById('teacherCalGuideMeta');
+    const ukgBox = document.getElementById('teacherUkgReadinessBox');
+    const ukgList = document.getElementById('teacherUkgReadinessList');
+
+    if (guide && titleEl && metaEl) {
+      const monthUpper = String(monthVal || '').split(' ')[0].toUpperCase();
+      const mod = (guide.modules || []).find(m => String(m.month_name || '').toUpperCase() === monthUpper);
+      const weekStep = mod?.weekly_routine?.find(w => w.week === weekVal) || {
+        focus: weekVal === 'Week 1' ? 'Introduce' : (weekVal === 'Week 2' ? 'Practice' : (weekVal === 'Week 3' ? 'Repeat & Reinforce' : 'Revise & Observe')),
+        detail: '10–15 minutes daily playful phonics activities.'
+      };
+
+      titleEl.textContent = mod
+        ? `${gKey === 'NURSERY' ? 'Nursery' : 'Class ' + gKey} • ${monthVal}: ${mod.theme_name}`
+        : `${gKey === 'NURSERY' ? 'Nursery' : 'Class ' + gKey} • ${monthVal} (Official 2027 Guide)`;
+
+      const showcasePill = mod?.parent_showcase
+        ? `<div style="margin-top:4px; color:#FBCFE8; font-weight:700;">🎉 ${this._esc(mod.parent_showcase)}</div>`
+        : '';
+      metaEl.innerHTML = `
+        <div><strong>${this._esc(weekVal)} Routine (${this._esc(weekStep.focus)}):</strong> ${this._esc(weekStep.detail)}</div>
+        ${mod?.tlm ? `<div style="margin-top:2px; color:#A7F3D0;"><strong>🧰 TLM:</strong> ${this._esc(mod.tlm)}</div>` : ''}
+        ${showcasePill}
+      `;
+    }
+
+    // Show UKG 10-Point Readiness Checklist automatically for UKG March 2027
+    if (ukgBox && ukgList) {
+      const isUkgMarch = gKey === 'UKG' && String(monthVal || '').toLowerCase().startsWith('march');
+      const items = guide?.readiness_checklist_10 || [];
+      if (isUkgMarch && items.length) {
+        const savedSet = new Set(this._savedUkgReadiness || []);
+        ukgBox.style.display = 'block';
+        ukgList.innerHTML = items.map((item, idx) => `
+          <label style="display:flex; align-items:flex-start; gap:6px; cursor:pointer; background:rgba(15,23,42,0.55); padding:6px 8px; border-radius:6px;">
+            <input type="checkbox" class="ukg-readiness-chk" value="${idx}" ${savedSet.has(idx) ? 'checked' : ''} style="margin-top:2px;">
+            <span>${idx + 1}. ${this._esc(item)}</span>
+          </label>
+        `).join('');
+      } else {
+        ukgBox.style.display = 'none';
+      }
+    }
+
+    // Also keep the Student Submission Modal's Grade Observation Rubric synchronized
+    this.updateSubmissionGradeRubricGuide(gKey);
+  },
+
+  async updateSubmissionGradeRubricGuide(gradeKey = null) {
+    const el = document.getElementById('submissionGradeRubricGuide');
+    if (!el) return;
+    const guides = await this.ensureTeachersGuidesLoaded();
+    const g = (gradeKey || this.activeGrade || this.currentUser?.assigned_grade || 'LKG').toUpperCase();
+    const rubric = guides?.[g]?.observation_rubric || guides?.LKG?.observation_rubric;
+    if (!rubric) return;
+    el.innerHTML = `
+      <div style="font-weight:800; color:#7DD3FC; margin-bottom:4px;">📋 Official 2027 ${g === 'NURSERY' ? 'Nursery' : 'Class ' + g} Simple Observation Checklist (No Formal Exam)</div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:4px;">
+        ${(rubric.skills || []).map(s => `<span style="background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.35); padding:2px 8px; border-radius:999px; font-size:10.5px; color:#E0F2FE;">✓ ${this._esc(s.label)}</span>`).join('')}
+      </div>
+      <div style="font-size:10.5px; color:#94A3B8;">${this._esc(rubric.note || '')}</div>
+    `;
+  },
+
+  openCurrentGradeCalendarGuide() {
+    const g = (document.getElementById('teacherCalGrade')?.value || this.activeGrade || 'LKG').toUpperCase();
+    this.roadmapGradeFilter = ['NURSERY', 'LKG', 'UKG'].includes(g) ? g : 'LKG';
+    if (this.navigateTo) this.navigateTo('roadmap');
+  },
+
+  openCalendarPosterModal(posterSrc, titleText) {
+    const img = document.getElementById('calendarPosterImg');
+    const title = document.getElementById('calendarPosterTitle');
+    if (img) img.src = posterSrc;
+    if (title) title.textContent = titleText || '📅 Official 2027 Kuzu Phonics Calendar';
+    document.getElementById('calendarPosterModal')?.classList.add('active');
+  },
+
+  closeCalendarPosterModal() {
+    document.getElementById('calendarPosterModal')?.classList.remove('active');
+  },
+
+  async render2027TeachersGuideHero(gradeFilter = 'LKG') {
+    const heroEl = document.getElementById('roadmapTeachersGuideHero');
+    if (!heroEl) return;
+    const guides = await this.ensureTeachersGuidesLoaded();
+    if (!guides) return;
+
+    if (gradeFilter === 'ALL') {
+      heroEl.innerHTML = `
+        <div class="card" style="border-left:4px solid #38BDF8; padding:14px;">
+          <strong style="font-size:13.5px; color:#F8FAFC; display:block; margin-bottom:8px;">📅 Official 2027 Kuzu Phonics Calendars (Tap any Poster to View Full-Screen)</strong>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+            ${['NURSERY', 'LKG', 'UKG'].map(g => {
+              const gd = guides[g];
+              return `
+                <div onclick="App.openCalendarPosterModal('${this._esc(gd.calendar_poster)}', '${this._esc(gd.title)}')" style="cursor:pointer; background:rgba(15,23,42,0.75); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:8px; text-align:center;">
+                  <img src="${this._esc(gd.calendar_poster)}" alt="${this._esc(g)} Calendar 2027" style="width:100%; height:145px; object-fit:cover; object-position:top; border-radius:6px; margin-bottom:6px;">
+                  <strong style="font-size:12px; color:#7DD3FC;">🔍 ${g === 'NURSERY' ? 'Nursery' : 'Class ' + g} Calendar 2027</strong>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const g = guides[gradeFilter] || guides.LKG;
+    const bridgeHtml = Array.isArray(g.ukg_march_bridge_weeks) && g.ukg_march_bridge_weeks.length
+      ? `<div style="margin-top:10px; background:rgba(124,58,237,0.12); border:1px solid rgba(167,139,250,0.38); border-radius:10px; padding:10px 12px;">
+           <strong style="font-size:12px; color:#DDD6FE; display:block; margin-bottom:6px;">🌉 UKG March 2027: 4-Week Phonics Readiness Bridge (Revision of Nursery &amp; LKG)</strong>
+           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px;">
+             ${g.ukg_march_bridge_weeks.map(w => `
+               <div style="background:rgba(15,23,42,0.7); border-radius:8px; padding:8px; font-size:11px; color:#CBD5E1;">
+                 <strong style="color:#C4B5FD;">${this._esc(w.week)}: ${this._esc(w.area)}</strong>
+                 <div style="margin-top:3px;">${(w.activities || []).slice(0, 3).map(a => `• ${this._esc(a)}`).join('<br>')}</div>
+                 ${w.youtube_url ? `<a href="${this._esc(w.youtube_url)}" target="_blank" rel="noopener noreferrer" style="display:inline-block; margin-top:4px; color:#FCA5A5; font-weight:700; text-decoration:none;">▶ ${this._esc(w.youtube_label)}</a>` : ''}
+               </div>
+             `).join('')}
+           </div>
+         </div>`
+      : '';
+
+    const rubric = g.observation_rubric || {};
+    heroEl.innerHTML = `
+      <div class="card" style="border-left:4px solid #38BDF8; padding:14px;">
+        <div style="display:grid; grid-template-columns:minmax(150px, 210px) 1fr; gap:14px; align-items:start;">
+          <div onclick="App.openCalendarPosterModal('${this._esc(g.calendar_poster)}', '${this._esc(g.title)}')" style="cursor:pointer; text-align:center;">
+            <img src="${this._esc(g.calendar_poster)}" alt="${this._esc(g.title)}" style="width:100%; border-radius:10px; border:1.5px solid rgba(56,189,248,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+            <div style="margin-top:5px; font-size:11px; font-weight:800; color:#7DD3FC;">🔍 Tap Poster to Zoom Full-Screen</div>
+          </div>
+          <div>
+            <span style="font-size:10.5px; font-weight:800; color:#38BDF8; text-transform:uppercase;">📖 OFFICIAL DIET GANGTOK MONTHLY TEACHER'S GUIDE</span>
+            <h4 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC; margin:2px 0 6px;">${this._esc(g.title)}</h4>
+            <p style="font-size:11.5px; color:#CBD5E1; line-height:1.45; margin-bottom:6px;"><strong>Purpose:</strong> ${this._esc(g.purpose)}</p>
+            <p style="font-size:11.5px; color:#A7F3D0; line-height:1.45; margin-bottom:8px;"><strong>Role of Teacher:</strong> ${this._esc(g.role_of_teacher)}</p>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:8px;">
+              <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px 10px; font-size:11px; color:#E2E8F0;">
+                <strong style="color:#FDE047; display:block; margin-bottom:4px;">💡 How to Use This Planner (${this._esc(g.daily_duration)})</strong>
+                ${(g.how_to_use || []).map(tip => `<div style="margin-bottom:2px;">• ${this._esc(tip)}</div>`).join('')}
+              </div>
+              <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px 10px; font-size:11px; color:#E2E8F0;">
+                <strong style="color:#6EE7B7; display:block; margin-bottom:4px;">🎯 Expected Outcomes &amp; Parent Showcases</strong>
+                ${(g.expected_outcomes || []).map(o => `<div style="margin-bottom:2px;">✓ ${this._esc(o)}</div>`).join('')}
+                <div style="margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:4px; color:#FBCFE8;">
+                  ${(g.parent_showcases || []).map(ps => `<div>🎉 <strong>${this._esc(ps.title)}</strong></div>`).join('')}
+                </div>
+              </div>
+            </div>
+            <div style="margin-top:8px; background:rgba(15,23,42,0.7); border:1px solid rgba(56,189,248,0.28); border-radius:8px; padding:8px 10px; font-size:11px; color:#E0F2FE;">
+              <strong style="color:#7DD3FC;">📋 Simple Observation Checklist (B / D / P — No Formal Exams):</strong>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:4px;">
+                ${(rubric.skills || []).map(sk => `<span style="background:rgba(56,189,248,0.16); padding:2px 8px; border-radius:999px; font-size:10.5px;">${this._esc(sk.label)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+        ${bridgeHtml}
+      </div>
+    `;
   },
 
   setTeacherActivityStatus(index, status) {
@@ -422,14 +608,18 @@ const MonitoringUI = {
   },
 
   async saveTeacherWeeklyCalendar() {
+    const ukgChecks = [...document.querySelectorAll('.ukg-readiness-chk:checked')].map(el => Number(el.value));
     const payload = {
       grade: document.getElementById('teacherCalGrade')?.value || this.currentUser?.assigned_grade || 'LKG',
-      month: document.getElementById('teacherCalMonth')?.value || 'December 2026',
+      month: document.getElementById('teacherCalMonth')?.value || 'March 2027',
       week_label: document.getElementById('teacherCalWeek')?.value || 'Week 1',
       activities: this._teacherWeeklyDraft,
       monthly_completed: Boolean(document.getElementById('teacherCalMonthlyDone')?.checked),
       challenges: document.getElementById('teacherCalChallenges')?.value?.trim() || '',
-      support_required: document.getElementById('teacherCalSupport')?.value?.trim() || ''
+      support_required: document.getElementById('teacherCalSupport')?.value?.trim() || '',
+      reflection_worked_well: document.getElementById('teacherCalRefWorked')?.value?.trim() || '',
+      reflection_needs_support: document.getElementById('teacherCalRefSupport')?.value?.trim() || '',
+      ukg_readiness_checked: ukgChecks
     };
     const res = await ApiService.saveTeacherCalendar(payload);
     if (res.success) {

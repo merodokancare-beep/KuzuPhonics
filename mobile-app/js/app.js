@@ -1197,11 +1197,24 @@ const App = {
 
   switchGrade(grade) {
     this.activeGrade = grade;
+    const label = grade === 'NURSERY' ? 'Nursery' : `Class ${grade}`;
     const gradeBadge = document.getElementById('headerGradeBadge');
     const tGradeInd = document.getElementById('teacherGradeIndicator');
-    if (gradeBadge) gradeBadge.textContent = `Class ${grade} 🔄`;
-    if (tGradeInd) tGradeInd.textContent = `Class ${grade} Roadmap`;
-    this.showToast(`Switched view to Class ${grade} curriculum roadmap`);
+    if (gradeBadge) gradeBadge.textContent = `${label} 🔄`;
+    if (tGradeInd) tGradeInd.textContent = `${label} Roadmap`;
+    const calGrade = document.getElementById('teacherCalGrade');
+    if (calGrade && ['NURSERY', 'LKG', 'UKG'].includes(grade)) {
+      calGrade.value = grade;
+    }
+    ['NURSERY', 'LKG', 'UKG'].forEach(g => {
+      const btn = document.getElementById(`btnGrade${g}`);
+      if (btn) {
+        btn.style.background = g === grade ? 'var(--primary)' : 'transparent';
+        btn.style.color = g === grade ? '#FFF' : 'var(--text-muted)';
+      }
+    });
+    if (this.updateSubmissionGradeRubricGuide) this.updateSubmissionGradeRubricGuide(grade);
+    this.showToast(`Switched view to ${label} 2027 curriculum roadmap`);
     this.loadTeacherDashboard();
   },
 
@@ -2400,8 +2413,15 @@ const App = {
   },
 
   // ============================================================================
-  // CURRICULUM SYLLABUS ROADMAP VIEW (JULY - NOVEMBER)
+  // 2027 CURRICULUM SYLLABUS ROADMAP & MONTHLY TEACHERS' GUIDES (MAR – NOV 2027)
   // ============================================================================
+  filterRoadmapGrade(grade) {
+    this.roadmapGradeFilter = grade;
+    document.querySelectorAll('[id^="rgrade-"]').forEach(el => el.classList.remove('active'));
+    document.getElementById(`rgrade-${grade}`)?.classList.add('active');
+    this.renderRoadmapSyllabus();
+  },
+
   filterRoadmapMonth(month) {
     this.roadmapMonthFilter = month;
     document.querySelectorAll('[id^="rmonth-"]').forEach(el => el.classList.remove('active'));
@@ -2413,43 +2433,77 @@ const App = {
     const container = document.getElementById('roadmapSyllabusContainer');
     if (!container) return;
 
-    const res = await ApiService.getCurriculum();
+    const activeGradeFilter = this.roadmapGradeFilter || (['NURSERY', 'LKG', 'UKG'].includes(this.activeGrade) ? this.activeGrade : 'LKG');
+    document.querySelectorAll('[id^="rgrade-"]').forEach(el => el.classList.remove('active'));
+    document.getElementById(`rgrade-${activeGradeFilter}`)?.classList.add('active');
+
+    // Render Official 2027 Calendar Poster + Monthly Teacher's Guide Overview Hero
+    if (this.render2027TeachersGuideHero) {
+      await this.render2027TeachersGuideHero(activeGradeFilter);
+    }
+
+    const res = await ApiService.getCurriculum(activeGradeFilter === 'ALL' ? '' : activeGradeFilter);
     let curriculums = res.curriculums || [];
 
-    if (this.roadmapMonthFilter !== 'ALL') {
-      if (this.roadmapMonthFilter === 'OCTOBER') {
-        curriculums = curriculums.filter(c => c.month_name === 'OCTOBER' || c.month_name === 'NOVEMBER');
-      } else {
-        curriculums = curriculums.filter(c => c.month_name === this.roadmapMonthFilter);
-      }
+    if (this.roadmapMonthFilter && this.roadmapMonthFilter !== 'ALL') {
+      curriculums = curriculums.filter(c => String(c.month_name || '').toUpperCase() === this.roadmapMonthFilter);
     }
 
     const colorMap = {
-      JULY: '#3B82F6',
-      AUGUST: '#10B981',
-      SEPTEMBER: '#F59E0B',
-      OCTOBER: '#A855F7',
-      NOVEMBER: '#EC4899'
+      MARCH: '#10B981',
+      APRIL: '#F59E0B',
+      MAY: '#3B82F6',
+      JUNE: '#EC4899',
+      JULY: '#8B5CF6',
+      AUGUST: '#14B8A6',
+      SEPTEMBER: '#F97316',
+      OCTOBER: '#6366F1',
+      NOVEMBER: '#22C55E'
     };
 
+    if (!curriculums.length) {
+      container.innerHTML = `<div class="banner-card" style="text-align:center; color:#94A3B8; padding:24px;">No syllabus modules match this class/month filter yet. Super Admin can add modules anytime in Masters &amp; CMS.</div>`;
+      return;
+    }
+
     container.innerHTML = curriculums.map(c => {
-      const borderCol = colorMap[c.month_name] || '#3B82F6';
+      const mKey = String(c.month_name || 'MARCH').toUpperCase();
+      const borderCol = colorMap[mKey] || '#3B82F6';
+      const activitiesHtml = Array.isArray(c.activities) && c.activities.length
+        ? `<div style="margin:8px 0; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.16); border-radius:8px; padding:8px 10px;">
+             <strong style="font-size:11px; color:#93C5FD; display:block; margin-bottom:4px;">🎲 Suggested Classroom Activities (10–15 min/day):</strong>
+             ${c.activities.map(a => `<div style="font-size:11.5px; color:#E2E8F0; margin-bottom:3px;">• ${this.escapeHtml(a)}</div>`).join('')}
+           </div>`
+        : '';
+      const ytLinksHtml = Array.isArray(c.youtube_links) && c.youtube_links.length
+        ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 8px;">
+             ${c.youtube_links.map(l => `<a href="${this.escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.45); color:#FCA5A5; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:999px; text-decoration:none;">▶ ${this.escapeHtml(l.label || 'Watch Tutorial')}</a>`).join('')}
+           </div>`
+        : '';
+      const showcaseHtml = c.parent_showcase
+        ? `<div style="margin:6px 0 8px; background:rgba(236,72,153,0.14); border:1px solid rgba(236,72,153,0.4); border-radius:8px; padding:6px 10px; font-size:11.5px; color:#FBCFE8;">🎉 <strong>${this.escapeHtml(c.parent_showcase)}</strong></div>`
+        : '';
       return `
         <div class="banner-card" style="border-left:4px solid ${borderCol}; margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
-            <span style="font-size:11px; font-weight:800; color:${borderCol}; text-transform:uppercase;">📅 ${c.month_name} • Week ${c.week_number} (${c.four_blocks_mapping})</span>
-            <span class="grade-badge" style="font-size:10px; padding:2px 8px;">Class ${c.grade}</span>
+            <span style="font-size:11px; font-weight:800; color:${borderCol}; text-transform:uppercase;">📅 ${this.escapeHtml(mKey)} ${c.academic_year || 2027} • ${this.escapeHtml(c.four_blocks_mapping || 'Play-Based Phonics')}</span>
+            <span class="grade-badge" style="font-size:10px; padding:2px 8px;">${c.grade === 'NURSERY' ? 'Nursery' : 'Class ' + this.escapeHtml(c.grade)}</span>
           </div>
-          <h4 style="font-family:'Outfit'; font-size:15px; color:#F8FAFC; margin-bottom:4px;">${c.theme_name}</h4>
-          <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:8px;"><strong>Outcomes:</strong> ${c.learning_outcomes}</p>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-            ${(c.target_phonemes || []).map(p => `<span style="background:var(--bg-primary); border:1px solid var(--border-subtle); padding:2px 8px; border-radius:6px; font-size:11px; color:#60A5FA; font-weight:700;">${p}</span>`).join('')}
+          <h4 style="font-family:'Outfit'; font-size:15px; color:#F8FAFC; margin-bottom:4px;">${this.escapeHtml(c.theme_name)}</h4>
+          <p style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;"><strong>Learning Outcomes:</strong> ${this.escapeHtml(c.learning_outcomes || '')}</p>
+          ${c.tlm ? `<p style="font-size:11px; color:#A7F3D0; margin-bottom:6px;"><strong>🧰 Simple TLM:</strong> ${this.escapeHtml(c.tlm)}</p>` : ''}
+          ${showcaseHtml}
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+            ${(c.target_phonemes || []).map(p => `<span style="background:var(--bg-primary); border:1px solid var(--border-subtle); padding:2px 8px; border-radius:6px; font-size:11px; color:#60A5FA; font-weight:700;">${this.escapeHtml(p)}</span>`).join('')}
           </div>
+          ${activitiesHtml}
+          ${ytLinksHtml}
+          ${c.observation_focus ? `<p style="font-size:11px; color:#FDE68A; margin-bottom:8px;"><strong>👁️ Observation / Assessment:</strong> ${this.escapeHtml(c.observation_focus)}</p>` : ''}
           ${(c.tasks || []).map(t => `
-            <div style="background:var(--bg-primary); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:8px 12px; display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <div style="background:var(--bg-primary); border:1px solid var(--border-subtle); border-radius:var(--radius-sm); padding:8px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;">
               <div>
-                <span style="font-size:10px; color:#93C5FD; font-weight:700;">${t.activity_code}</span>
-                <strong style="display:block; font-size:12.5px; color:#F8FAFC;">${t.title}</strong>
+                <span style="font-size:10px; color:#93C5FD; font-weight:700;">${this.escapeHtml(t.activity_code)}</span>
+                <strong style="display:block; font-size:12.5px; color:#F8FAFC;">${this.escapeHtml(t.title)}</strong>
               </div>
               <button onclick="App.openTaskDetail(${t.id})" style="background:#2563EB; color:#FFF; border:none; padding:5px 10px; border-radius:999px; font-size:11px; font-weight:700; cursor:pointer;">
                 Open Activity →
@@ -5061,6 +5115,11 @@ const App = {
             </strong>
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;">
               <select id="cmsCurrMonth" class="form-textarea" style="height:34px;">
+                <option value="FEBRUARY">FEBRUARY</option>
+                <option value="MARCH" selected>MARCH</option>
+                <option value="APRIL">APRIL</option>
+                <option value="MAY">MAY</option>
+                <option value="JUNE">JUNE</option>
                 <option value="JULY">JULY</option>
                 <option value="AUGUST">AUGUST</option>
                 <option value="SEPTEMBER">SEPTEMBER</option>

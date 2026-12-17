@@ -3,6 +3,7 @@ const path = require('path');
 const { Pool } = require('pg');
 const config = require('../config/environment');
 const { ensureRelationalSchema, syncAllToPostgres, loadAllFromPostgres } = require('./pgRelationalSync');
+const { OFFICIAL_2027_CURRICULUMS, OFFICIAL_2027_TASKS } = require('./curriculum2027');
 
 let pool = null;
 let isConnected = false;
@@ -585,303 +586,9 @@ function createDefaultStore() {
       }
     ],
     phonemes_library: PHONEMES_44_LIBRARY,
-    // Complete July - November Curricular Progression (EOI Section 3.2)
-    phonics_curriculums: [
-      // JULY
-      {
-        id: 1,
-        grade: 'LKG',
-        month_name: 'JULY',
-        week_number: 1,
-        theme_name: 'Foundations & Sounds: Auditory Discrimination & /s/, /a/, /t/',
-        target_phonemes: ['/s/', '/æ/', '/t/'],
-        learning_outcomes: 'Recognises letters Aa-Zz & sounds; isolates initial sounds in words; distinguishes environmental sounds (NCF-FS C-10.1, C-10.3)',
-        four_blocks_mapping: 'Letters and Sounds'
-      },
-      {
-        id: 2,
-        grade: 'LKG',
-        month_name: 'JULY',
-        week_number: 2,
-        theme_name: 'Syllable Clapping, Alliteration & /p/, /i/, /n/',
-        target_phonemes: ['/p/', '/ɪ/', '/n/'],
-        learning_outcomes: 'Breaks words into syllables (up to 2); repeats tongue twisters (alliteration); recognises initial sounds (NCF-FS C-10.1)',
-        four_blocks_mapping: 'Letters and Sounds'
-      },
-      {
-        id: 3,
-        grade: 'UKG',
-        month_name: 'JULY',
-        week_number: 1,
-        theme_name: 'Race Car CVC Blending & Oral Segmenting (/s/, /a/, /t/, /p/, /i/, /n/)',
-        target_phonemes: ['/s/', '/æ/', '/t/', '/p/', '/ɪ/', '/n/'],
-        learning_outcomes: 'Blends & segments simple CVC words (sat, pat, tap, pin) using synthetic phonics (NCF-FS C-10.3)',
-        four_blocks_mapping: 'Working with Words'
-      },
-      // AUGUST
-      {
-        id: 4,
-        grade: 'LKG',
-        month_name: 'AUGUST',
-        week_number: 1,
-        theme_name: 'Rhyming Words, Mystery Bag & Short Vowels (a, e, i, o, u)',
-        target_phonemes: ['/æ/', '/e/', '/ɪ/', '/ɒ/', '/ʌ/'],
-        learning_outcomes: 'Identifies & produces rhyming words; isolates initial & final sounds in familiar objects',
-        four_blocks_mapping: 'Oral Language & Phonological Awareness'
-      },
-      {
-        id: 5,
-        grade: 'UKG',
-        month_name: 'AUGUST',
-        week_number: 1,
-        theme_name: 'Onset-Rime Word Families, Silent "e" & Two-Letter Blends',
-        target_phonemes: ['/-at/', '/-an/', 'bl', 'cr', 'st', 'tr'],
-        learning_outcomes: 'Reads & writes short vowel CVC words; segments onset & rime; distinguishes short vs long vowels (cap-cape); reads 2-letter blends',
-        four_blocks_mapping: 'Guided Reading & Word Study'
-      },
-      // SEPTEMBER
-      {
-        id: 6,
-        grade: 'LKG',
-        month_name: 'SEPTEMBER',
-        week_number: 1,
-        theme_name: 'Beginning Consonant Digraphs (/sh/, /ch/, /th/)',
-        target_phonemes: ['/ʃ/', '/tʃ/', '/θ/', '/ð/'],
-        learning_outcomes: 'Recognises two letters making one sound (sh, ch, th) in words like ship, chair, thumb',
-        four_blocks_mapping: 'Letters and Sounds'
-      },
-      {
-        id: 7,
-        grade: 'UKG',
-        month_name: 'SEPTEMBER',
-        week_number: 1,
-        theme_name: 'Three-Letter Blends & Beginning/Ending Digraph Mastery',
-        target_phonemes: ['str', 'spl', 'spr', '/ʃ/', '/tʃ/', '/θ/', '/ŋ/', '/k/'],
-        learning_outcomes: 'Reads & writes 3-letter blends (str, spl, spr, thr) and common digraphs (sh, ch, th, wh, ph, ck, ng)',
-        four_blocks_mapping: 'Working with Words'
-      },
-      // OCTOBER / NOVEMBER
-      {
-        id: 8,
-        grade: 'LKG',
-        month_name: 'OCTOBER',
-        week_number: 1,
-        theme_name: 'Phoneme Addition, Deletion & Rime Spins',
-        target_phonemes: ['at ➔ cat', 'cat ➔ at', 'c-v-c'],
-        learning_outcomes: 'Manipulates individual phonemes orally; adds and deletes initial sounds to form words',
-        four_blocks_mapping: 'Working with Words'
-      },
-      {
-        id: 9,
-        grade: 'UKG',
-        month_name: 'NOVEMBER',
-        week_number: 1,
-        theme_name: 'Phoneme Substitution, CVC Word Ladders & Portfolio Showcase',
-        target_phonemes: ['cat ➔ bat ➔ bag ➔ rag'],
-        learning_outcomes: 'Substitutes sounds rapidly across CVC word ladders; demonstrates independent reading & writing fluency',
-        four_blocks_mapping: 'Guided Reading & Writing'
-      }
-    ],
-    phonics_tasks: [
-      {
-        id: 1,
-        curriculum_id: 1,
-        activity_code: 'KP-LKG-JUL-W1-A1',
-        title: 'Sound Jump & Letter Hop with /s/ and /a/',
-        target_grade: 'LKG',
-        month_name: 'JULY',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 5,
-        time_frame_label: '5-Day Classroom Sprint (July Week 1)',
-        guidelines: '• Follow NCF-FS 2022 Competency C-10.1 (Auditory Discrimination).\n• Maximum instruction duration is 15 minutes to avoid cognitive fatigue.\n• Ensure every student has room to jump physically when the sound is articulated.\n• Use Kuzu Mascot gesture (slithering snow leopard) to anchor phonetic memory.',
-        instruction_script: '1. Circle Gathering: Gather children in a circle around the Kuzu mascot cutout.\n2. Audio Articulation: Play the reference studio sound for /s/ (make slithering snake gesture: sssss).\n3. Sound Jump: Call out simple words (sun, snake, spoon, cat, cup). Children jump ONLY when hearing initial /s/.\n4. Repeat for short /a/ (apple, ant, axe, dog).\n5. Rubric Check: Observe 5-6 students and log Beginner / Developing / Proficient levels.',
-        tlm_requirements: ['Kuzu Mascot Cutout', 'Letter Cards /s/ and /a/', 'Classroom Floor Chalk Circles'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/phoneme_s_a.mp3',
-        reference_video_url: 'assets/videos/drill_stage1.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=ffeZXPtTGC4',
-        interactive_cue_points: [
-          { timestamp: 12, type: 'HOTSPOT', title: 'Phoneme /s/', phoneme_code: 's', mouth_guidance: 'Teeth gently closed, tongue tip behind upper front teeth, continuous hiss of air.' },
-          { timestamp: 35, type: 'SLOW_MO', title: 'Short /a/ Articulation', phoneme_code: 'a', mouth_guidance: 'Jaw dropped wide open, tongue relaxed flat at bottom of mouth: /æ/.' },
-          { timestamp: 75, type: 'CHECKPOINT', question: 'Did children isolate the initial sound or say the whole word?', options: ['Initial sound isolated (/s/)', 'Whole word called out'] }
-        ]
-      },
-      {
-        id: 2,
-        curriculum_id: 3,
-        activity_code: 'KP-UKG-JUL-W1-A1',
-        title: 'Race Car Blending Track & Robot Talk (/s/-/a/-/t/)',
-        target_grade: 'UKG',
-        month_name: 'JULY',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 5,
-        time_frame_label: '5-Day Classroom Sprint (July Week 1)',
-        guidelines: '• Synthetic Phonics blending (sounding individual phonemes continuously).\n• Ensure students articulate phonemes without adding a trailing schwa ("suh-ah-tuh" is wrong; "s-a-t" is correct).\n• Let each child physically slide the car from left to right to build reading directionality.',
-        instruction_script: '1. Lay out the 3-letter track (/s/, /a/, /t/) on the floor or chalkboard.\n2. Model driving the toy race car slowly across each letter: /s/ ... /æ/ ... /t/.\n3. Accelerate the car: /s/-/a/-/t/ -> "SAT!".\n4. Follow with Robot Talk staccato phoneme segmenting.\n5. Record 1-3 minute demonstration video and log student progress on 3-level rubric.',
-        tlm_requirements: ['Toy Race Cars / Cardboard Cars', 'CVC 3-Letter Track Flashcards', 'Chalk / Markers'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/cvc_sat_blending.mp3',
-        reference_video_url: 'assets/videos/mouth_guide.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=3ovJIxTQpsU',
-        interactive_cue_points: [
-          { timestamp: 18, type: 'HOTSPOT', title: 'Sound /s/', phoneme_code: 's', mouth_guidance: 'Continuous unvoiced hiss' },
-          { timestamp: 24, type: 'HOTSPOT', title: 'Sound /a/', phoneme_code: 'a', mouth_guidance: 'Open jaw short vowel /æ/' },
-          { timestamp: 31, type: 'HOTSPOT', title: 'Sound /t/', phoneme_code: 't', mouth_guidance: 'Crisp tongue tap without schwa' },
-          { timestamp: 55, type: 'SLOW_MO', title: 'Smooth Blending Articulation', mouth_guidance: 'Continuous vocal transition without pause or schwa' },
-          { timestamp: 90, type: 'CHECKPOINT', question: 'Did students avoid adding "uh" after /t/?', options: ['Crisp /t/ articulated', 'Needed reminder for schwa'] }
-        ]
-      },
-      {
-        id: 3,
-        curriculum_id: 2,
-        activity_code: 'KP-LKG-JUL-W2-A1',
-        title: 'Quick-Quick Syllable Clapping & Sound Treasure Hunt (/p/, /i/, /n/)',
-        target_grade: 'LKG',
-        month_name: 'JULY',
-        day_number: 2,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'Weekly Exploration (July Week 2)',
-        guidelines: '• Combine multisensory clapping, clicking, and stomping to break 1-2 syllable words.\n• Use classroom objects starting with /p/, /i/, /n/ for the Sound Treasure Hunt.',
-        instruction_script: '1. Quick-Quick Clapping: Call out student names and classroom words (pen-cil, ta-ble, sun) and clap syllables together.\n2. Sound Treasure Hunt: Hide objects starting with /p/ and /n/ (pen, pot, notebook, net) around the classroom.\n3. Children find objects and chant initial phoneme.\n4. Log weekly checklist for 5-6 observed children.',
-        tlm_requirements: ['Classroom Objects (Pen, Pot, Net)', 'Syllable Picture Cards', 'Letter Cards P, I, N'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/phoneme_p_i_n.mp3',
-        reference_video_url: 'assets/videos/blending_cvc.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=1Qpn2839Kro',
-        interactive_cue_points: [
-          { timestamp: 15, type: 'HOTSPOT', title: 'Sound /p/', phoneme_code: 'p', mouth_guidance: 'Lips pressed tightly together, unvoiced pop of air.' },
-          { timestamp: 40, type: 'HOTSPOT', title: 'Sound /n/', phoneme_code: 'n', mouth_guidance: 'Tongue tip on ridge, voiced nasal hum.' }
-        ]
-      },
-      {
-        id: 4,
-        curriculum_id: 4,
-        activity_code: 'KP-LKG-AUG-W1-A1',
-        title: 'Mystery Bag Sound Isolation & Musical Rhyming Circle',
-        target_grade: 'LKG',
-        month_name: 'AUGUST',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'August Week 1 Sprint',
-        guidelines: '• Tactile Mystery Bag builds excitement and isolates initial & final phonemes.\n• Musical ball pass reinforces rhyming word pairs (cat-bat, hop-top, pen-hen).',
-        instruction_script: '1. Pass a soft ball around the circle while singing the Kuzu Phonics Song.\n2. When music stops, the child holding the ball pulls an item from the Mystery Bag.\n3. Child isolates the initial sound and names a rhyming partner word.\n4. Sort picture cards into rhyming baskets (-at vs -et).',
-        tlm_requirements: ['Cloth Mystery Bag', 'Soft Ball', 'Picture-Word Rhyme Matching Cards'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/rhyming_circle.mp3',
-        reference_video_url: 'assets/videos/drill_stage1.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=cSPmGPIyykU',
-        interactive_cue_points: [
-          { timestamp: 20, type: 'HOTSPOT', title: 'Short /e/ vs /æ/', phoneme_code: 'e', mouth_guidance: 'Compare wide jaw /æ/ in bat with mid-front /e/ in bet.' }
-        ]
-      },
-      {
-        id: 5,
-        curriculum_id: 5,
-        activity_code: 'KP-UKG-AUG-W1-A1',
-        title: 'Onset-Rime Word Joins, Silent "e" Magic & 2-Letter Blends',
-        target_grade: 'UKG',
-        month_name: 'AUGUST',
-        day_number: 2,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'August Week 2 Sprint',
-        guidelines: '• Demonstrate how onset + rime (c + at = cat) builds word families rapidly.\n• Introduce the Silent "e" star wand that transforms short vowels into long vowels (cap ➔ cape, hop ➔ hope).\n• Drill 2-letter consonant blends (bl, br, cl, cr, fl, st, tr).',
-        instruction_script: '1. Distribute rotary onset-rime wheels (-at, -an, -ip).\n2. Conduct the Silent "e" Vowel Change drill on the chalkboard: read "cap", tap with Silent "e" wand to read "cape".\n3. Flashcard sprint with 2-letter blends (frog, flag, clap, stop, tree).\n4. Photograph student word-family sorting worksheets for portfolio.',
-        tlm_requirements: ['Rotary Word Family Wheels', 'Silent "e" Star Wand', '2-Letter Blend Flashcards'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/silent_e_blends.mp3',
-        reference_video_url: 'assets/videos/drill_stage1.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=gr5n5b3b3lM',
-        interactive_cue_points: [
-          { timestamp: 18, type: 'HOTSPOT', title: 'Long /eɪ/ (a_e)', phoneme_code: 'ai', mouth_guidance: 'Silent e makes vowel say its letter name /eɪ/' },
-          { timestamp: 48, type: 'SLOW_MO', title: 'Consonant Blend /st/', phoneme_code: 's', mouth_guidance: 'Slide smoothly from /s/ to /t/ without inserting a vowel between them' }
-        ]
-      },
-      {
-        id: 6,
-        curriculum_id: 6,
-        activity_code: 'KP-LKG-SEP-W1-A1',
-        title: 'Spin & Say Digraph Spinner (/sh/, /ch/, /th/)',
-        target_grade: 'LKG',
-        month_name: 'SEPTEMBER',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'September Week 1 Sprint',
-        guidelines: '• Teach children that two friendly letters holding hands make one brand-new sound.\n• Use Kuzu actions: train chug for /ch/, finger on lips for /sh/, thumbs up for /th/.',
-        instruction_script: '1. Introduce digraph cards sh, ch, and th with mouth articulation models.\n2. Students take turns spinning the rotary Digraph Spinner TLM.\n3. Read the landed digraph and toss a beanbag onto a matching picture card (ship, chair, thumb).\n4. Record 1-3 minute classroom video and student rubric.',
-        tlm_requirements: ['Rotary Digraph Spinner TLM', 'Digraph Beanbags', 'Picture Mats (ship, fish, chair, thumb)'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/digraphs_sh_ch_th.mp3',
-        reference_video_url: 'assets/videos/drill_stage1.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=NK8_Tvu6bJk',
-        interactive_cue_points: [
-          { timestamp: 14, type: 'HOTSPOT', title: 'Digraph /tʃ/ (ch)', phoneme_code: 'ch', mouth_guidance: 'Crisp unvoiced train chug sound' },
-          { timestamp: 32, type: 'HOTSPOT', title: 'Digraph /ʃ/ (sh)', phoneme_code: 'sh', mouth_guidance: 'Lips gently rounded forward, soft continuous quiet sound' }
-        ]
-      },
-      {
-        id: 7,
-        curriculum_id: 7,
-        activity_code: 'KP-UKG-SEP-W1-A1',
-        title: '3-Letter Blend Hunt & Digraph Bingo (str, spl, spr, sh, ch, ck, ng)',
-        target_grade: 'UKG',
-        month_name: 'SEPTEMBER',
-        day_number: 2,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'September Week 2 Sprint',
-        guidelines: '• Combine 3-letter clusters (str + ing = string, spl + ash = splash) with beginning and ending digraphs (duck, king, whale, phone).\n• Reinforce rapid decoding through interactive Digraph Bingo.',
-        instruction_script: '1. Hide 3-letter blend cards (str, spl, spr, scr, thr) around the classroom for the Blend Hunt.\n2. Join blends with rimes on the board: str + ing = string.\n3. Distribute Digraph Bingo grids (sh, ch, th, wh, ph, ck, ng) and call out words.\n4. Capture photo of completed Guess-the-Digraph missing letter worksheets.',
-        tlm_requirements: ['3-Letter Blend Cards', 'Digraph Bingo Boards & Counters', 'Missing Digraph Worksheets'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/complex_blends_digraphs.mp3',
-        reference_video_url: 'assets/videos/mouth_guide.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=NK8_Tvu6bJk',
-        interactive_cue_points: [
-          { timestamp: 22, type: 'HOTSPOT', title: 'Ending Digraph /ŋ/ (ng)', phoneme_code: 'ng', mouth_guidance: 'Back of tongue raised to soft palate for nasal ring' }
-        ]
-      },
-      {
-        id: 8,
-        curriculum_id: 8,
-        activity_code: 'KP-LKG-OCT-W1-A1',
-        title: 'Phoneme Addition, Deletion & Rotary CVC Rime Flips',
-        target_grade: 'LKG',
-        month_name: 'OCTOBER',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'October Mastery Sprint',
-        guidelines: '• Develop advanced phonemic manipulation: adding "/k/" to "at" makes "cat"; deleting "/k/" from "cat" leaves "at".\n• Use Rime Flip books for hands-on practice.',
-        instruction_script: '1. Oral Warmup: Say "at". Ask children: "Add /k/ at the start—what word do we get?" (cat!).\n2. Deletion Game: Say "pan" without "/p/" ➔ "an!".\n3. Children flip initial letter pages on their CVC Rime Flip booklets.\n4. Assess 5-6 students on independent sound manipulation.',
-        tlm_requirements: ['Rotary CVC Wheel / Rime Flip Booklets', 'Magnetic Letters & Chalkboard'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/phoneme_manipulation.mp3',
-        reference_video_url: 'assets/videos/blending_cvc.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=3ovJIxTQpsU',
-        interactive_cue_points: [
-          { timestamp: 16, type: 'CHECKPOINT', question: 'Can students delete the initial sound without visual letters?', options: ['Yes, orally mastered', 'Needs letter card visual cue'] }
-        ]
-      },
-      {
-        id: 9,
-        curriculum_id: 9,
-        activity_code: 'KP-UKG-NOV-W1-A1',
-        title: 'CVC Word Ladders (cat ➔ bat ➔ bag ➔ rag) & Student Portfolio Showcase',
-        target_grade: 'UKG',
-        month_name: 'NOVEMBER',
-        day_number: 1,
-        estimated_duration_minutes: 15,
-        time_frame_days: 7,
-        time_frame_label: 'November Capstone Mastery',
-        guidelines: '• Phoneme substitution across word ladders changes one sound per rung (initial, medial vowel, or final consonant).\n• Culminates in Student Portfolio Presentations for Holistic Progress Card (HPC) sign-off.',
-        instruction_script: '1. Draw a 5-rung Word Ladder on the board starting with CAT.\n2. Change one sound per rung: CAT ➔ BAT ➔ BAG ➔ BIG ➔ PIG.\n3. Students complete their own Word Ladder worksheet and read their word chain aloud.\n4. Photograph student notebook portfolios and complete end-of-term 3-level HPC rubric.',
-        tlm_requirements: ['Word Ladder Worksheets', 'Student Phonics Portfolios', 'Kuzu Mastery Badges'],
-        reference_audio_url: 'https://cdn.sikkim.gov.in/kuzu/audio/word_ladders.mp3',
-        reference_video_url: 'assets/videos/drill_stage1.mp4',
-        youtube_url: 'https://www.youtube.com/watch?v=gr5n5b3b3lM',
-        interactive_cue_points: [
-          { timestamp: 25, type: 'HOTSPOT', title: 'Medial Vowel Substitution', phoneme_code: 'i', mouth_guidance: 'Notice how changing /æ/ in BAG to /ɪ/ creates BIG' }
-        ]
-      }
-    ],
+    // Complete March – November 2027 Curricular Progression (Official Nursery, LKG & UKG Guides)
+    phonics_curriculums: OFFICIAL_2027_CURRICULUMS.map(c => ({ ...c })),
+    phonics_tasks: OFFICIAL_2027_TASKS.map(t => ({ ...t })),
     direct_task_assignments: [
       {
         id: 'b0000000-0000-0000-0000-000000000001',
@@ -1747,6 +1454,26 @@ function mergeWithDefaults(parsed) {
     ...defaults.classes.filter(dc => !existingClasses.some(ec => ec.code === dc.code)),
     ...existingClasses
   ];
+
+  // Auto-upgrade pilot 2026 curriculum (9 modules) to Official 2027 Season (27 modules across Nursery/LKG/UKG)
+  // while preserving any custom modules/tasks added by Super Admin via CMS (id > 27)
+  const existingCurriculums = Array.isArray(parsed.phonics_curriculums) ? parsed.phonics_curriculums : [];
+  const hasOfficial2027 = existingCurriculums.some(c => Number(c.academic_year) === 2027 && c.grade === 'NURSERY');
+  const mergedCurriculums = hasOfficial2027
+    ? existingCurriculums
+    : [
+        ...defaults.phonics_curriculums,
+        ...existingCurriculums.filter(c => Number(c.id) > 27)
+      ];
+
+  const existingTasks = Array.isArray(parsed.phonics_tasks) ? parsed.phonics_tasks : [];
+  const mergedTasks = hasOfficial2027
+    ? existingTasks
+    : [
+        ...defaults.phonics_tasks,
+        ...existingTasks.filter(t => Number(t.id) > 27)
+      ];
+
   return {
     ...defaults,
     ...parsed,
@@ -1755,6 +1482,8 @@ function mergeWithDefaults(parsed) {
     schools: mergedSchools,
     users: mergedUsers,
     classes: mergedClasses.length ? mergedClasses : defaults.classes,
+    phonics_curriculums: mergedCurriculums,
+    phonics_tasks: mergedTasks,
     cms_content: parsed.cms_content ? { ...defaults.cms_content, ...parsed.cms_content } : defaults.cms_content,
     phonemes_library: parsed.phonemes_library?.length ? parsed.phonemes_library : defaults.phonemes_library,
     students: parsed.students?.length ? parsed.students : defaults.students,
@@ -1963,6 +1692,8 @@ async function testConnection() {
     const pgData = await loadAllFromPostgres(pool);
     if (pgData) {
       const prevSchoolCount = (pgData.schools || []).length;
+      const prevCurrCount = (pgData.phonics_curriculums || []).length;
+      const prevHas2027 = (pgData.phonics_curriculums || []).some(c => Number(c.academic_year) === 2027 && c.grade === 'NURSERY');
       const prevVisitSchoolMap = new Map((pgData.school_visits || []).map(v => [v.id, Number(v.school_id)]));
       const hydrated = mergeWithDefaults(pgData);
       Object.keys(hydrated).forEach(k => {
@@ -1974,11 +1705,12 @@ async function testConnection() {
       const visitsReconciled = (memoryStore.school_visits || []).some(
         v => prevVisitSchoolMap.has(v.id) && prevVisitSchoolMap.get(v.id) !== Number(v.school_id)
       );
-      if (schoolsAdded || visitsReconciled) {
+      const upgraded2027 = !prevHas2027 || (memoryStore.phonics_curriculums || []).length !== prevCurrCount;
+      if (schoolsAdded || visitsReconciled || upgraded2027) {
         await syncAllToPostgres(pool, memoryStore);
-        console.log(`[PostgreSQL] Reconciled block-to-school mappings (${memoryStore.schools.length} schools across ${memoryStore.blocks.length} blocks).`);
+        console.log(`[PostgreSQL] Reconciled 2027 curriculum & block-school mappings (${memoryStore.phonics_curriculums.length} modules, ${memoryStore.schools.length} schools across ${memoryStore.blocks.length} blocks).`);
       }
-      console.log(`[PostgreSQL] Connected & hydrated 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.schools?.length || 34} schools, ${memoryStore.users?.length || 0} users, ${memoryStore.school_visits?.length || 0} visits).`);
+      console.log(`[PostgreSQL] Connected & hydrated 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.schools?.length || 34} schools, ${memoryStore.phonics_curriculums?.length || 27} curriculums, ${memoryStore.users?.length || 0} users, ${memoryStore.school_visits?.length || 0} visits).`);
     } else {
       await syncAllToPostgres(pool, memoryStore);
       console.log(`[PostgreSQL] Connected & seeded all 25 normalized relational tables (${memoryStore.blocks?.length || 33} blocks, ${memoryStore.users?.length || 0} users).`);

@@ -298,7 +298,11 @@ async function getStateDashboard(req, res) {
       blocks: availBlocks.map(b => ({ id: b.id, name: b.name, district_id: b.district_id, diet_name: b.diet_name || 'DIET Gangtok' })),
       schools: availSchools.map(s => ({ id: s.id, name: s.name, block_id: s.block_id, district_id: s.district_id, udise_code: s.udise_code })),
       grades: ['NURSERY', 'LKG', 'UKG'],
-      months: ['July 2026', 'August 2026', 'September 2026', 'October 2026', 'November 2026', 'December 2026', 'January 2027', 'February 2027', 'March 2027']
+      months: [
+        'March 2027', 'April 2027', 'May 2027', 'June 2027',
+        'July 2027', 'August 2027', 'September 2027', 'October 2027', 'November 2027',
+        'December 2026', 'January 2027', 'February 2027'
+      ]
     }
   });
 }
@@ -332,7 +336,18 @@ async function getTeacherCalendar(req, res) {
 
 async function saveTeacherCalendar(req, res) {
   const user = req.user;
-  const { grade, month, week_label, activities, monthly_completed, challenges, support_required } = req.body || {};
+  const {
+    grade,
+    month,
+    week_label,
+    activities,
+    monthly_completed,
+    challenges,
+    support_required,
+    reflection_worked_well,
+    reflection_needs_support,
+    ukg_readiness_checked
+  } = req.body || {};
 
   const cleanMonth = String(month || 'December 2026').trim();
   const cleanWeek = String(week_label || 'Week 1').trim();
@@ -376,6 +391,9 @@ async function saveTeacherCalendar(req, res) {
     monthly_completed: Boolean(monthly_completed),
     challenges: String(challenges || '').trim(),
     support_required: String(support_required || '').trim(),
+    reflection_worked_well: String(reflection_worked_well || '').trim(),
+    reflection_needs_support: String(reflection_needs_support || '').trim(),
+    ukg_readiness_checked: Array.isArray(ukg_readiness_checked) ? ukg_readiness_checked.slice(0, 10) : [],
     updated_at: new Date().toISOString()
   };
 

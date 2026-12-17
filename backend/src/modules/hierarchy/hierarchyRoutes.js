@@ -80,9 +80,21 @@ router.delete('/users/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), (r
 
 // Dynamic Content Management (CMS) endpoints (Super Admin)
 router.put('/cms', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.updateCmsContent);
-router.post('/cms/phonemes', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.savePhonemeItem);
-router.delete('/cms/phonemes/:code', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.deletePhonemeItem);
-router.post('/cms/curriculums', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.saveCurriculumItem);
-router.delete('/cms/curriculums/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), hierarchyController.deleteCurriculumItem);
+router.post('/cms/phonemes', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/phonics');
+  next();
+}, hierarchyController.savePhonemeItem);
+router.delete('/cms/phonemes/:code', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/phonics');
+  next();
+}, hierarchyController.deletePhonemeItem);
+router.post('/cms/curriculums', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/phonics');
+  next();
+}, hierarchyController.saveCurriculumItem);
+router.delete('/cms/curriculums/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), (req, res, next) => {
+  invalidateCache('/phonics');
+  next();
+}, hierarchyController.deleteCurriculumItem);
 
 module.exports = router;

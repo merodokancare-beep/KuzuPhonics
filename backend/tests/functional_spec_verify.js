@@ -299,8 +299,32 @@ async function runFunctionalSpecTests() {
     assert.strictEqual(distCrossBlkAdmin.status, 403, 'District Admin must NOT create a Block Admin in another district');
     console.log('✅ [Spec-9] Block Admin & District Admin scoped user creation, temp passwords & privilege locks verified.');
 
+    // 10. Official 2027 Season Curriculum (27 Modules: Mar–Nov across Nursery, LKG, UKG) & Monthly Teachers' Guides API
+    const curr2027 = await request('GET', '/api/v1/phonics/curriculum');
+    assert.strictEqual(curr2027.status, 200);
+    assert.strictEqual(curr2027.data.count, 27, 'Must have all 27 official 2027 monthly modules (9 Nursery + 9 LKG + 9 UKG)');
+
+    const nurGuide = await request('GET', '/api/v1/phonics/teachers-guide?grade=NURSERY');
+    assert.strictEqual(nurGuide.status, 200);
+    assert.strictEqual(nurGuide.data.guide.modules.length, 9);
+    const nurOct = nurGuide.data.guide.modules.find(m => m.month_name === 'OCTOBER');
+    assert.ok(nurOct && nurOct.theme_name.includes('U to Z'), 'Nursery October 2027 must cover U to Z (fixed copy-paste typo)');
+
+    const ukgGuide = await request('GET', '/api/v1/phonics/teachers-guide?grade=UKG');
+    assert.strictEqual(ukgGuide.status, 200);
+    assert.strictEqual(ukgGuide.data.guide.modules.length, 9);
+    assert.strictEqual(ukgGuide.data.guide.ukg_march_bridge_weeks.length, 4, 'UKG must include 4-week March Readiness Bridge');
+    assert.strictEqual(ukgGuide.data.guide.readiness_checklist_10.length, 10, 'UKG must include 10-Point Phonics Readiness Checklist');
+    assert.strictEqual(ukgGuide.data.guide.observation_rubric.skills.length, 6, 'UKG must include 6-skill 2-minute Observation Checklist');
+
+    const lkgGuide = await request('GET', '/api/v1/phonics/teachers-guide?grade=LKG');
+    assert.strictEqual(lkgGuide.status, 200);
+    assert.strictEqual(lkgGuide.data.guide.modules.length, 9);
+    assert.strictEqual(lkgGuide.data.guide.observation_rubric.skills.length, 4, 'LKG must include 4-skill Simple Observation Checklist');
+    console.log('✅ [Spec-10] Official 2027 Curriculum (27 modules Mar–Nov), Teachers Guides, UKG 4-Week Bridge & Observation Rubrics verified.');
+
     console.log('================================================================');
-    console.log('  ALL 9 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!              ');
+    console.log('  ALL 10 FUNCTIONAL EXPECTATIONS SPEC TESTS PASSED!             ');
     console.log('================================================================');
   } finally {
     server.close();

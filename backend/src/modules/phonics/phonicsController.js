@@ -1,19 +1,34 @@
 const { memoryStore, saveStore, logAuditEvent } = require('../../database/db');
+const { SEASON_2027_MONTHS, TEACHERS_GUIDE_2027_META } = require('../../database/curriculum2027');
 
-// GET /api/v1/phonics/curriculum?grade=LKG&month=JULY
+const MONTH_ORDER = {
+  FEBRUARY: 0, MARCH: 1, APRIL: 2, MAY: 3, JUNE: 4,
+  JULY: 5, AUGUST: 6, SEPTEMBER: 7, OCTOBER: 8, NOVEMBER: 9, DECEMBER: 10
+};
+
+// GET /api/v1/phonics/curriculum?grade=LKG&month=MARCH
 async function getCurriculum(req, res) {
   const { grade, month } = req.query;
-  let curriculums = memoryStore.phonics_curriculums;
+  let curriculums = [...(memoryStore.phonics_curriculums || [])];
 
-  if (grade) {
-    curriculums = curriculums.filter(c => c.grade === grade.toUpperCase());
+  if (grade && grade !== 'ALL') {
+    curriculums = curriculums.filter(c => String(c.grade || '').toUpperCase() === String(grade).toUpperCase());
   }
-  if (month) {
-    curriculums = curriculums.filter(c => c.month_name.toUpperCase() === month.toUpperCase());
+  if (month && month !== 'ALL') {
+    curriculums = curriculums.filter(c => String(c.month_name || '').toUpperCase() === String(month).toUpperCase());
   }
+
+  // Sort chronologically (March -> November), then by grade (Nursery -> LKG -> UKG)
+  const gradeOrder = { NURSERY: 1, LKG: 2, UKG: 3 };
+  curriculums.sort((a, b) => {
+    const mA = MONTH_ORDER[String(a.month_name || '').toUpperCase()] ?? 99;
+    const mB = MONTH_ORDER[String(b.month_name || '').toUpperCase()] ?? 99;
+    if (mA !== mB) return mA - mB;
+    return (gradeOrder[String(a.grade || '').toUpperCase()] || 9) - (gradeOrder[String(b.grade || '').toUpperCase()] || 9);
+  });
 
   const result = curriculums.map(c => {
-    const tasks = memoryStore.phonics_tasks.filter(t => t.curriculum_id === c.id);
+    const tasks = (memoryStore.phonics_tasks || []).filter(t => Number(t.curriculum_id) === Number(c.id));
     return {
       ...c,
       tasks
@@ -22,8 +37,50 @@ async function getCurriculum(req, res) {
 
   return res.status(200).json({
     success: true,
+    academicSession: 'March–November 2027',
+    months: SEASON_2027_MONTHS,
     count: result.length,
     curriculums: result
+  });
+}
+
+// GET /api/v1/phonics/teachers-guide?grade=NURSERY|LKG|UKG
+// Combines official 2027 Teachers' Guide metadata with live dynamic CMS curriculums & tasks
+async function getTeachersGuide(req, res) {
+  const requestedGrade = String(req.query.grade || '').toUpperCase();
+  const buildForGrade = (g) => {
+    const meta = TEACHERS_GUIDE_2027_META[g] || TEACHERS_GUIDE_2027_META.LKG;
+    const modules = (memoryStore.phonics_curriculums || [])
+      .filter(c => String(c.grade || '').toUpperCase() === g)
+      .sort((a, b) => (MONTH_ORDER[String(a.month_name || '').toUpperCase()] ?? 99) - (MONTH_ORDER[String(b.month_name || '').toUpperCase()] ?? 99))
+      .map(c => ({
+        ...c,
+        tasks: (memoryStore.phonics_tasks || []).filter(t => Number(t.curriculum_id) === Number(c.id))
+      }));
+    return {
+      ...meta,
+      monthsCount: modules.length,
+      modules
+    };
+  };
+
+  if (requestedGrade && TEACHERS_GUIDE_2027_META[requestedGrade]) {
+    return res.status(200).json({
+      success: true,
+      academicSession: 'March–November 2027',
+      guide: buildForGrade(requestedGrade)
+    });
+  }
+
+  return res.status(200).json({
+    success: true,
+    academicSession: 'March–November 2027',
+    months: SEASON_2027_MONTHS,
+    guides: {
+      NURSERY: buildForGrade('NURSERY'),
+      LKG: buildForGrade('LKG'),
+      UKG: buildForGrade('UKG')
+    }
   });
 }
 
@@ -125,6 +182,7 @@ async function getPhonemesLibrary(req, res) {
 
 module.exports = {
   getCurriculum,
+  getTeachersGuide,
   getTaskById,
   getInteractiveReference,
   updateInteractiveCuePoints,

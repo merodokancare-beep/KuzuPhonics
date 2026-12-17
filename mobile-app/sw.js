@@ -4,7 +4,7 @@
 // Network-First with Offline Cache Fallback (Never serves stale UI when online)
 // ==============================================================================
 
-const CACHE_NAME = 'kuzu-phonics-diet-v12.6';
+const CACHE_NAME = 'kuzu-phonics-diet-v13.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,7 +14,10 @@ const CORE_ASSETS = [
   './js/api.js',
   './js/app.js',
   './js/monitoringUI.js',
-  './assets/kuzu_mascot.jpg'
+  './assets/kuzu_mascot.jpg',
+  './assets/calendars/nursery_calendar_2027.jpg',
+  './assets/calendars/lkg_calendar_2027.jpg',
+  './assets/calendars/ukg_calendar_2027.jpg'
 ];
 
 self.addEventListener('install', (event) => {

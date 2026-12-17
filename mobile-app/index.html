@@ -67,7 +67,7 @@
           <span>🔔</span>
           <span id="headerNotifBadge" style="background:#EF4444; color:#FFF; font-size:10px; font-weight:900; padding:1px 6px; border-radius:999px; box-shadow:0 0 8px rgba(239,68,68,0.8);">5 NEW</span>
         </button>
-        <span id="headerGradeBadge" class="grade-badge" style="display:none; cursor:pointer;" onclick="App.switchGrade(App.activeGrade === 'LKG' ? 'UKG' : 'LKG')" title="Click to toggle between LKG & UKG roadmap">Class LKG 🔄</span>
+        <span id="headerGradeBadge" class="grade-badge" style="display:none; cursor:pointer;" onclick="App.switchGrade(App.activeGrade === 'NURSERY' ? 'LKG' : (App.activeGrade === 'LKG' ? 'UKG' : 'NURSERY'))" title="Click to switch between Nursery, LKG & UKG roadmaps">Class LKG 🔄</span>
         <span id="headerAdminScopeBadge" class="grade-badge" style="display:none; background:linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);">Statewide Apex</span>
       </div>
     </div>
@@ -729,10 +729,18 @@
                 <option value="UKG">UKG</option>
               </select>
               <select id="teacherCalMonth" onchange="App.loadTeacherActivityCalendar(true)" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
-                <option value="December 2026" selected>December 2026</option>
+                <option value="March 2027" selected>March 2027</option>
+                <option value="April 2027">April 2027</option>
+                <option value="May 2027">May 2027</option>
+                <option value="June 2027">June 2027 (Showcase I)</option>
+                <option value="July 2027">July 2027</option>
+                <option value="August 2027">August 2027</option>
+                <option value="September 2027">September 2027</option>
+                <option value="October 2027">October 2027</option>
+                <option value="November 2027">November 2027 (Showcase II)</option>
+                <option value="December 2026">December 2026</option>
                 <option value="January 2027">January 2027</option>
                 <option value="February 2027">February 2027</option>
-                <option value="March 2027">March 2027</option>
               </select>
               <select id="teacherCalWeek" onchange="App.loadTeacherActivityCalendar(true)" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 10px;">
                 <option value="Week 1" selected>Week 1</option>
@@ -741,6 +749,28 @@
                 <option value="Week 4">Week 4</option>
               </select>
             </div>
+          </div>
+
+          <!-- Official 2027 Monthly Teacher's Guide Focus Banner (Dynamic per Grade & Month) -->
+          <div id="teacherCalGuideBanner" style="background:rgba(30,41,59,0.75); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:11px 13px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div>
+                <span style="font-size:10.5px; font-weight:800; color:#38BDF8; text-transform:uppercase;">📖 2027 OFFICIAL MONTHLY TEACHER'S GUIDE</span>
+                <div id="teacherCalGuideTitle" style="font-size:13.5px; font-weight:800; color:#F8FAFC; margin-top:2px;">Loading official monthly focus...</div>
+                <div id="teacherCalGuideMeta" style="font-size:11.5px; color:#CBD5E1; margin-top:3px;"></div>
+              </div>
+              <button type="button" onclick="App.openCurrentGradeCalendarGuide()" class="task-action-btn-secondary" style="border-color:rgba(56,189,248,0.5); color:#BAE6FD; font-size:11.5px;">
+                📅 View 2027 Calendar &amp; Guide
+              </button>
+            </div>
+          </div>
+
+          <!-- UKG March 10-Point Phonics Readiness Checklist (Shown automatically for UKG March 2027) -->
+          <div id="teacherUkgReadinessBox" style="display:none; background:rgba(124,58,237,0.14); border:1px solid rgba(167,139,250,0.4); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="font-size:11.5px; font-weight:800; color:#DDD6FE; margin-bottom:6px;">
+              ✅ UKG 10-Point Phonics Readiness Checklist (Complete Before Starting April UKG Syllabus)
+            </div>
+            <div id="teacherUkgReadinessList" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:6px; font-size:11.5px; color:#E2E8F0;"></div>
           </div>
 
           <!-- Live Color-Coded Progress Bar -->
@@ -766,6 +796,18 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📸 Upload Photo Evidence</button>
             <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📹 Upload Short Classroom Video</button>
+          </div>
+
+          <!-- Teacher Reflection (From Official 2027 Monthly Teacher's Guides) -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:10px;">
+            <div>
+              <label class="form-label">🌟 Teacher Reflection: What worked well?</label>
+              <input id="teacherCalRefWorked" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. Sound Walk & Name Claps engaged all learners...">
+            </div>
+            <div>
+              <label class="form-label">🤝 Which children need more playful support?</label>
+              <input id="teacherCalRefSupport" type="text" class="form-input" style="height:36px; font-size:12px;" placeholder="e.g. 2 learners need extra practice on initial /s/ sound...">
+            </div>
           </div>
 
           <!-- Challenges & Support Required -->
@@ -956,6 +998,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; background:var(--bg-surface); padding:10px 14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
           <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Curricular Class Cohort (From Class Master):</span>
           <div id="dynamicGradeToggleBar" style="display:flex; gap:6px; flex-wrap:wrap; background:var(--bg-primary); padding:3px; border-radius:999px; border:1px solid var(--border-subtle);">
+            <button onclick="App.switchGrade('NURSERY')" id="btnGradeNURSERY" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Nursery</button>
             <button onclick="App.switchGrade('LKG')" id="btnGradeLKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:var(--primary); color:#FFF;">Class LKG</button>
             <button onclick="App.switchGrade('UKG')" id="btnGradeUKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Class UKG</button>
           </div>
@@ -1021,7 +1064,7 @@
         <!-- Direct Task Roadmap Section -->
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
           <div>
-            <h3 style="font-family:'Outfit'; font-size:17px; font-weight:700; color:#F8FAFC;">Assigned Phonics Tasks (July – Nov)</h3>
+            <h3 style="font-family:'Outfit'; font-size:17px; font-weight:700; color:#F8FAFC;">Assigned Phonics Tasks (March – Nov 2027)</h3>
             <p style="font-size:11px; color:var(--text-muted);">Centrally dispatched by Super Admin (DIET Gangtok)</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1177,10 +1220,18 @@
               <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Classroom Observations, Fortnightly Discussions &amp; Monthly Review</h3>
             </div>
             <select id="shReviewMonth" class="form-input" style="height:34px; width:auto; font-size:12px; padding:0 12px;">
-              <option value="December 2026" selected>December 2026</option>
+              <option value="March 2027" selected>March 2027</option>
+              <option value="April 2027">April 2027</option>
+              <option value="May 2027">May 2027</option>
+              <option value="June 2027">June 2027</option>
+              <option value="July 2027">July 2027</option>
+              <option value="August 2027">August 2027</option>
+              <option value="September 2027">September 2027</option>
+              <option value="October 2027">October 2027</option>
+              <option value="November 2027">November 2027</option>
+              <option value="December 2026">December 2026</option>
               <option value="January 2027">January 2027</option>
               <option value="February 2027">February 2027</option>
-              <option value="March 2027">March 2027</option>
             </select>
           </div>
 
@@ -1838,10 +1889,18 @@
               <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin-top:2px;">Submit Monthly Block Implementation Review (AEO / CRCC)</h3>
             </div>
             <select id="bmrMonth" class="form-input" style="height:34px; width:auto; font-size:12px; padding:0 12px;">
-              <option value="December 2026" selected>December 2026</option>
+              <option value="March 2027" selected>March 2027</option>
+              <option value="April 2027">April 2027</option>
+              <option value="May 2027">May 2027</option>
+              <option value="June 2027">June 2027</option>
+              <option value="July 2027">July 2027</option>
+              <option value="August 2027">August 2027</option>
+              <option value="September 2027">September 2027</option>
+              <option value="October 2027">October 2027</option>
+              <option value="November 2027">November 2027</option>
+              <option value="December 2026">December 2026</option>
               <option value="January 2027">January 2027</option>
               <option value="February 2027">February 2027</option>
-              <option value="March 2027">March 2027</option>
             </select>
           </div>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
@@ -2925,21 +2984,37 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- VIEW: CURRICULUM SYLLABUS ROADMAP (JULY - NOVEMBER)       -->
+      <!-- VIEW: 2027 SYLLABUS ROADMAP & MONTHLY TEACHERS' GUIDES    -->
       <!-- ========================================================= -->
       <section id="view-roadmap" class="view-section">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
           <div>
-            <h3 style="font-family:'Outfit'; font-size:18px;">Institutionalized Annual Syllabus (July – November)</h3>
-            <p style="font-size:12px; color:var(--text-muted);">Aligned with NCF-FS 2022 (C-10.1 & C-10.3), Four Blocks Model & Sikkim HPC</p>
+            <h3 style="font-family:'Outfit'; font-size:18px;">📅 2027 Phonics Calendar &amp; Monthly Teachers' Guides (March – November 2027)</h3>
+            <p style="font-size:12px; color:var(--text-muted);">Official DIET Gangtok Play-Based Curriculum for Nursery, LKG &amp; UKG • Fully Dynamic &amp; Editable via Super Admin CMS</p>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button onclick="App.filterRoadmapMonth('ALL')" id="rmonth-ALL" class="role-chip active" style="font-size:10px; padding:4px 10px;">All Months</button>
-            <button onclick="App.filterRoadmapMonth('JULY')" id="rmonth-JULY" class="role-chip" style="font-size:10px; padding:4px 10px;">July</button>
-            <button onclick="App.filterRoadmapMonth('AUGUST')" id="rmonth-AUGUST" class="role-chip" style="font-size:10px; padding:4px 10px;">August</button>
-            <button onclick="App.filterRoadmapMonth('SEPTEMBER')" id="rmonth-SEPTEMBER" class="role-chip" style="font-size:10px; padding:4px 10px;">September</button>
-            <button onclick="App.filterRoadmapMonth('OCTOBER')" id="rmonth-OCTOBER" class="role-chip" style="font-size:10px; padding:4px 10px;">Oct / Nov</button>
+            <button onclick="App.filterRoadmapGrade('NURSERY')" id="rgrade-NURSERY" class="role-chip" style="font-size:11px; padding:5px 12px; font-weight:800;">🐣 Nursery</button>
+            <button onclick="App.filterRoadmapGrade('LKG')" id="rgrade-LKG" class="role-chip active" style="font-size:11px; padding:5px 12px; font-weight:800;">🎒 Class LKG</button>
+            <button onclick="App.filterRoadmapGrade('UKG')" id="rgrade-UKG" class="role-chip" style="font-size:11px; padding:5px 12px; font-weight:800;">📚 Class UKG</button>
+            <button onclick="App.filterRoadmapGrade('ALL')" id="rgrade-ALL" class="role-chip" style="font-size:11px; padding:5px 12px; font-weight:800;">All Classes</button>
           </div>
+        </div>
+
+        <!-- Dynamic 2027 Official Class Calendar Poster, Guide Overview, UKG Bridge & Observation Rubric -->
+        <div id="roadmapTeachersGuideHero" style="margin-bottom:14px;"></div>
+
+        <!-- All 9 Months Filter Strip (March – November 2027) -->
+        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:14px;">
+          <button onclick="App.filterRoadmapMonth('ALL')" id="rmonth-ALL" class="role-chip active" style="font-size:10.5px; padding:4px 10px;">All 9 Months</button>
+          <button onclick="App.filterRoadmapMonth('MARCH')" id="rmonth-MARCH" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Mar</button>
+          <button onclick="App.filterRoadmapMonth('APRIL')" id="rmonth-APRIL" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Apr</button>
+          <button onclick="App.filterRoadmapMonth('MAY')" id="rmonth-MAY" class="role-chip" style="font-size:10.5px; padding:4px 10px;">May</button>
+          <button onclick="App.filterRoadmapMonth('JUNE')" id="rmonth-JUNE" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Jun ★</button>
+          <button onclick="App.filterRoadmapMonth('JULY')" id="rmonth-JULY" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Jul</button>
+          <button onclick="App.filterRoadmapMonth('AUGUST')" id="rmonth-AUGUST" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Aug</button>
+          <button onclick="App.filterRoadmapMonth('SEPTEMBER')" id="rmonth-SEPTEMBER" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Sep</button>
+          <button onclick="App.filterRoadmapMonth('OCTOBER')" id="rmonth-OCTOBER" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Oct</button>
+          <button onclick="App.filterRoadmapMonth('NOVEMBER')" id="rmonth-NOVEMBER" class="role-chip" style="font-size:10.5px; padding:4px 10px;">Nov ★</button>
         </div>
 
         <div id="roadmapSyllabusContainer">
@@ -3236,6 +3311,10 @@
           </div>
 
           <!-- Aggregate Class 3-Level Rubric Counters -->
+          <div id="submissionGradeRubricGuide" style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:9px 11px; margin-bottom:10px; font-size:11px; color:#E0F2FE;">
+            📋 Official 2027 Observation Criteria (B = Beginner, D = Developing, P = Proficient)
+          </div>
+
           <div class="rubric-grid">
             <div class="rubric-card beginner">
               <div class="rubric-title">Beginner (L1)</div>
@@ -3341,10 +3420,15 @@
           <div class="form-group">
             <label class="form-label">Syllabus Month</label>
             <select id="createTaskMonth" class="form-textarea" style="height:38px;">
+              <option value="FEBRUARY">February</option>
+              <option value="MARCH" selected>March</option>
+              <option value="APRIL">April</option>
+              <option value="MAY">May</option>
+              <option value="JUNE">June</option>
               <option value="JULY">July</option>
               <option value="AUGUST">August</option>
               <option value="SEPTEMBER">September</option>
-              <option value="OCTOBER" selected>October</option>
+              <option value="OCTOBER">October</option>
               <option value="NOVEMBER">November</option>
             </select>
           </div>
@@ -3847,6 +3931,21 @@
           <button onclick="App.closeUserAccessModal();" class="task-action-btn-primary">
             ✓ Return to My Dashboard
           </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: FULL-SCREEN 2027 OFFICIAL CALENDAR POSTER VIEWER   -->
+    <!-- ========================================================= -->
+    <div id="calendarPosterModal" class="modal-overlay">
+      <div class="modal-content" style="max-width:860px; max-height:94vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border-subtle);">
+          <h3 id="calendarPosterTitle" style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">📅 Official 2027 Kuzu Phonics Calendar</h3>
+          <button type="button" onclick="App.closeCalendarPosterModal()" style="background:none; border:none; color:var(--text-muted); font-size:22px; cursor:pointer;">✕</button>
+        </div>
+        <div style="text-align:center;">
+          <img id="calendarPosterImg" src="assets/calendars/lkg_calendar_2027.jpg" alt="2027 Kuzu Phonics Calendar Poster" style="width:100%; max-width:780px; border-radius:10px; border:1px solid rgba(255,255,255,0.15);">
         </div>
       </div>
     </div>
