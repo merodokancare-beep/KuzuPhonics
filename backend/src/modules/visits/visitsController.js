@@ -304,8 +304,214 @@ async function createVisit(req, res) {
   });
 }
 
+// PUT / PATCH /api/v1/visits/:id
+// Block Admin (within own block) or Super Admin edits/updates an existing periodical school visit log
+async function updateVisit(req, res) {
+  const user = req.user;
+  const visitId = String(req.params.id || '').trim();
+  if (!visitId) {
+    return res.status(400).json({ success: false, message: 'Visit ID is required.' });
+  }
+
+  const visits = Array.isArray(memoryStore.school_visits) ? memoryStore.school_visits : [];
+  const idx = visits.findIndex(v => String(v.id) === visitId);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: `School visit log (${visitId}) not found.` });
+  }
+
+  const existing = visits[idx];
+  const existingSchool = (memoryStore.schools || []).find(s => Number(s.id) === Number(existing.school_id));
+  const existingBlockId = existingSchool?.block_id || existing.block_id;
+
+  // Strict horizontal isolation: Block Admin can only edit visits inside their assigned Block
+  if (user.role === 'BLOCK_ADMIN' && user.block_id && Number(existingBlockId) !== Number(user.block_id)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. You can only edit school visit logs within your assigned Block.'
+    });
+  }
+
+  const {
+    school_id,
+    visit_date,
+    visit_purpose,
+    monthly_activity_status,
+    findings_experience,
+    checklist_8,
+    challenges_observed,
+    academic_support_provided,
+    remarks_followup,
+    photos
+  } = req.body || {};
+
+  // Resolve target school (if changed) and enforce Block scoping
+  const targetSchoolId = school_id !== undefined && school_id !== null && school_id !== '' ? Number(school_id) : Number(existing.school_id);
+  const school = (memoryStore.schools || []).find(s => Number(s.id) === targetSchoolId);
+  if (!school) {
+    return res.status(404).json({ success: false, message: `School with id ${targetSchoolId} not found.` });
+  }
+
+  if (user.role === 'BLOCK_ADMIN' && user.block_id && Number(school.block_id) !== Number(user.block_id)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. You can only assign visit logs to schools within your assigned Block.'
+    });
+  }
+
+  const block = (memoryStore.blocks || []).find(b => Number(b.id) === Number(school.block_id));
+  const district = (memoryStore.districts || []).find(d => Number(d.id) === Number(school.district_id));
+
+  // Normalize 8-point checklist if supplied, preserving existing values for omitted keys
+  const validTri = new Set(['YES', 'NO', 'PARTIALLY']);
+  const checklistKeys = [
+    'activities_regular', 'calendar_aligned', 'tlm_utilized', 'children_participating',
+    'progress_records', 'head_observations', 'fortnightly_discussions', 'evidence_uploaded'
+  ];
+  let mergedChecklist8 = existing.checklist_8 && typeof existing.checklist_8 === 'object' ? { ...existing.checklist_8 } : {};
+  if (checklist_8 && typeof checklist_8 === 'object') {
+    checklistKeys.forEach(k => {
+      const val = String(checklist_8[k] || '').toUpperCase();
+      if (validTri.has(val)) {
+        mergedChecklist8[k] = val;
+      } else if (!mergedChecklist8[k]) {
+        mergedChecklist8[k] = 'YES';
+      }
+    });
+  }
+
+  // Photos: if explicitly provided, replace (max 2); if omitted, keep existing
+  let updatedPhotos = Array.isArray(existing.photos) ? existing.photos : [];
+  if (photos !== undefined) {
+    if (Array.isArray(photos)) {
+      updatedPhotos = photos.filter(Boolean).slice(0, 2);
+    } else if (typeof photos === 'string' && photos.trim()) {
+      updatedPhotos = [photos.trim()];
+    } else {
+      updatedPhotos = [];
+    }
+  }
+
+  const validStatuses = new Set(['COMPLETED', 'IN_PROGRESS', 'NEEDS_SUPPORT']);
+  const reqStatus = monthly_activity_status !== undefined ? String(monthly_activity_status).toUpperCase() : null;
+  const finalStatus = reqStatus && validStatuses.has(reqStatus)
+    ? reqStatus
+    : (existing.monthly_activity_status || 'COMPLETED');
+
+  const visitDateVal = (visit_date && String(visit_date).trim()) ? String(visit_date).trim() : (existing.visit_date || new Date().toISOString().split('T')[0]);
+  const dtObj = new Date(visitDateVal);
+  const monthLabel = Number.isNaN(dtObj.getTime())
+    ? (existing.month || 'December 2026')
+    : dtObj.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const nextChallenges = challenges_observed !== undefined ? String(challenges_observed || '').trim() : (existing.challenges_observed || '');
+  const nextSupport = academic_support_provided !== undefined ? String(academic_support_provided || '').trim() : (existing.academic_support_provided || '');
+  const nextRemarks = remarks_followup !== undefined ? String(remarks_followup || '').trim() : (existing.remarks_followup || '');
+  const nextPurpose = visit_purpose !== undefined
+    ? (String(visit_purpose || '').trim() || 'Monthly Kuzu Phonics Academic Monitoring & Mentoring')
+    : (existing.visit_purpose || 'Monthly Kuzu Phonics Academic Monitoring & Mentoring');
+
+  const nextFindings = findings_experience !== undefined
+    ? (String(findings_experience || '').trim() || nextRemarks || nextSupport || existing.findings_experience || 'Periodical Kuzu Phonics academic monitoring visit updated.')
+    : existing.findings_experience;
+
+  const updatedVisit = {
+    ...existing,
+    school_id: school.id,
+    school_name: school.name,
+    school_udise: school.udise_code,
+    block_id: school.block_id,
+    block_name: block ? block.name : (existing.block_name || ''),
+    district_id: school.district_id,
+    district_name: district ? district.name : (existing.district_name || ''),
+    visit_date: visitDateVal,
+    month: monthLabel,
+    visit_purpose: nextPurpose,
+    monthly_activity_status: finalStatus,
+    checklist_8: Object.keys(mergedChecklist8).length ? mergedChecklist8 : existing.checklist_8,
+    challenges_observed: nextChallenges,
+    academic_support_provided: nextSupport,
+    remarks_followup: nextRemarks,
+    findings_experience: nextFindings,
+    photos: updatedPhotos,
+    updated_at: new Date().toISOString(),
+    updated_by_id: user.id,
+    updated_by_name: user.full_name || existing.block_admin_name
+  };
+
+  memoryStore.school_visits[idx] = updatedVisit;
+  saveStore();
+
+  logAuditEvent(user.id, 'SCHOOL_VISIT_UPDATED', 'school_visits', updatedVisit.id, {
+    school_id: school.id,
+    school_udise: school.udise_code,
+    visit_date: updatedVisit.visit_date,
+    monthly_activity_status: updatedVisit.monthly_activity_status,
+    photos_count: updatedPhotos.length
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: `School visit log for ${school.name} (${updatedVisit.visit_date}) updated successfully.`,
+    visit: enrichVisit(updatedVisit)
+  });
+}
+
+// DELETE /api/v1/visits/:id
+// Block Admin (within own block) or Super Admin deletes a mistakenly posted periodical school visit log
+async function deleteVisit(req, res) {
+  const user = req.user;
+  const visitId = String(req.params.id || '').trim();
+  if (!visitId) {
+    return res.status(400).json({ success: false, message: 'Visit ID is required.' });
+  }
+
+  const visits = Array.isArray(memoryStore.school_visits) ? memoryStore.school_visits : [];
+  const idx = visits.findIndex(v => String(v.id) === visitId);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: `School visit log (${visitId}) not found.` });
+  }
+
+  const target = visits[idx];
+  const targetSchool = (memoryStore.schools || []).find(s => Number(s.id) === Number(target.school_id));
+  const targetBlockId = targetSchool?.block_id || target.block_id;
+
+  // Strict horizontal isolation: Block Admin can only delete visits inside their assigned Block
+  if (user.role === 'BLOCK_ADMIN' && user.block_id && Number(targetBlockId) !== Number(user.block_id)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden. You can only delete school visit logs within your assigned Block.'
+    });
+  }
+
+  const [removed] = memoryStore.school_visits.splice(idx, 1);
+
+  // Remove any auto-dispatched notification tied to this deleted visit so dashboards stay clean
+  if (Array.isArray(memoryStore.notifications)) {
+    memoryStore.notifications = memoryStore.notifications.filter(
+      n => !(n.category === 'SCHOOL_INSPECTION' && String(n.action_payload?.visit_id || '') === visitId)
+    );
+  }
+
+  saveStore();
+
+  logAuditEvent(user.id, 'SCHOOL_VISIT_DELETED', 'school_visits', removed.id, {
+    school_id: removed.school_id,
+    school_name: removed.school_name,
+    school_udise: removed.school_udise,
+    visit_date: removed.visit_date
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: `School visit log for ${removed.school_name || 'school'} (${removed.visit_date || ''}) deleted successfully.`,
+    deletedId: removed.id
+  });
+}
+
 module.exports = {
   getVisits,
   getSchoolVisitStatus,
-  createVisit
+  createVisit,
+  updateVisit,
+  deleteVisit
 };

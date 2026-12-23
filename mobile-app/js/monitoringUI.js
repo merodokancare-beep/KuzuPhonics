@@ -1483,6 +1483,7 @@ const MonitoringUI = {
   }
 
   // Enhance submitBlockSchoolVisit to include the 8-Point Checklist, Purpose, Challenges, Support & Follow-up
+  // Supports both creating a new visit log and updating an existing visit log when App.editingVisitId is set
   App.submitBlockSchoolVisit = async function () {
     const schoolId = document.getElementById('visitFormSchoolSelect')?.value;
     const visitDate = document.getElementById('visitFormDate')?.value;
@@ -1499,7 +1500,11 @@ const MonitoringUI = {
       return;
     }
 
-    const res = await ApiService.createSchoolVisit({
+    const photos = Array.isArray(this.selectedVisitPhotos)
+      ? [...this.selectedVisitPhotos]
+      : (Array.isArray(this.pendingVisitPhotos) ? [...this.pendingVisitPhotos] : []);
+
+    const payload = {
       school_id: Number(schoolId),
       visit_date: visitDate || new Date().toISOString().split('T')[0],
       visit_purpose: visitPurpose,
@@ -1509,22 +1514,51 @@ const MonitoringUI = {
       academic_support_provided: academicSupport,
       remarks_followup: remarksFollowup,
       findings_experience: experience,
-      photos: this.pendingVisitPhotos || []
-    });
+      photos
+    };
 
-    if (res && res.success) {
-      this.showToast(`✅ ${res.message}`);
-      this.pendingVisitPhotos = [];
-      const previews = document.getElementById('visitPhotoPreviews');
-      if (previews) previews.innerHTML = '';
-      ['visitFormExperience', 'visitFormChallenges', 'visitFormAcademicSupport', 'visitFormRemarks'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = '';
-      });
-      if (this.toggleBlockVisitForm) this.toggleBlockVisitForm();
-      await this.loadBlockAdminDashboard();
-    } else {
-      alert((res && res.message) || 'Failed to save school visit record.');
+    const isEditing = Boolean(this.editingVisitId);
+    const submitBtn = document.getElementById('visitFormSubmitBtn');
+    const prevBtnText = submitBtn ? submitBtn.textContent : '';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = isEditing ? '⏳ Updating...' : '⏳ Saving...';
+    }
+
+    try {
+      const res = isEditing
+        ? await ApiService.updateSchoolVisit(this.editingVisitId, payload)
+        : await ApiService.submitSchoolVisit(payload);
+
+      if (res && res.success) {
+        this.showToast(`✅ ${res.message}`);
+        this.pendingVisitPhotos = [];
+        if (this.cancelBlockVisitForm) {
+          this.cancelBlockVisitForm();
+        } else {
+          this.editingVisitId = null;
+          this.selectedVisitPhotos = [];
+          const previews = document.getElementById('visitPhotoPreviews');
+          if (previews) previews.innerHTML = '';
+          ['visitFormExperience', 'visitFormChallenges', 'visitFormAcademicSupport', 'visitFormRemarks'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+          if (this.toggleBlockVisitForm) this.toggleBlockVisitForm();
+        }
+        await this.loadBlockAdminDashboard();
+      } else {
+        alert((res && res.message) || (isEditing ? 'Failed to update school visit record.' : 'Failed to save school visit record.'));
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        if (!this.editingVisitId) {
+          submitBtn.textContent = '💾 Submit 8-Point Visit Checklist →';
+        } else if (prevBtnText) {
+          submitBtn.textContent = prevBtnText;
+        }
+      }
     }
   };
 })();

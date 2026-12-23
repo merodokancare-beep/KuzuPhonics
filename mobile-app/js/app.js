@@ -2643,46 +2643,244 @@ const App = {
   // ============================================================================
   // BLOCK ADMIN PERIODICAL VISITS LOGIC (III.a, III.b, III.c)
   // ============================================================================
+  editingVisitId: null,
+  cachedBlockVisits: [],
+  selectedVisitPhotos: [],
+
+  _escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  },
+
+  resetBlockVisitForm() {
+    this.editingVisitId = null;
+    this.selectedVisitPhotos = [];
+
+    const banner = document.getElementById('visitFormModeBanner');
+    if (banner) banner.style.display = 'none';
+
+    const submitBtn = document.getElementById('visitFormSubmitBtn');
+    if (submitBtn) {
+      submitBtn.textContent = '💾 Submit 8-Point Visit Checklist →';
+      submitBtn.style.background = 'linear-gradient(135deg, #10B981, #059669)';
+    }
+
+    const dateInput = document.getElementById('visitFormDate');
+    if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+
+    const purposeInput = document.getElementById('visitFormPurpose');
+    if (purposeInput) purposeInput.value = 'Monthly Kuzu Phonics Academic Mentoring & Verification';
+
+    const statusSelect = document.getElementById('visitFormActivityStatus');
+    if (statusSelect) statusSelect.value = 'COMPLETED';
+
+    const checklistKeys = [
+      'activities_regular', 'calendar_aligned', 'tlm_utilized', 'children_participating',
+      'progress_records', 'head_observations', 'fortnightly_discussions', 'evidence_uploaded'
+    ];
+    checklistKeys.forEach(k => {
+      const yesRadio = document.querySelector(`input[name="vc8_${k}"][value="YES"]`);
+      if (yesRadio) yesRadio.checked = true;
+    });
+
+    ['visitFormExperience', 'visitFormChallenges', 'visitFormAcademicSupport', 'visitFormRemarks'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+
+    const fileInput = document.getElementById('visitPhotoInput');
+    if (fileInput) fileInput.value = '';
+
+    this.renderVisitPhotoPreviews();
+  },
+
+  openNewBlockVisitForm() {
+    const el = document.getElementById('blockVisitFormCollapse');
+    if (!el) return;
+    if (el.style.display === 'block' && !this.editingVisitId) {
+      el.style.display = 'none';
+      return;
+    }
+    this.resetBlockVisitForm();
+    el.style.display = 'block';
+  },
+
+  cancelBlockVisitForm() {
+    this.resetBlockVisitForm();
+    const el = document.getElementById('blockVisitFormCollapse');
+    if (el) el.style.display = 'none';
+  },
+
   toggleBlockVisitForm() {
     const el = document.getElementById('blockVisitFormCollapse');
     if (el) {
-      el.style.display = el.style.display === 'none' ? 'block' : 'none';
-      if (el.style.display === 'block') {
+      if (el.style.display === 'none') {
+        el.style.display = 'block';
         const dateInput = document.getElementById('visitFormDate');
         if (dateInput && !dateInput.value) {
           dateInput.value = new Date().toISOString().split('T')[0];
         }
+      } else {
+        this.cancelBlockVisitForm();
       }
     }
   },
 
-  selectedVisitPhotos: [],
+  renderVisitPhotoPreviews() {
+    const previewContainer = document.getElementById('visitPhotoPreviews');
+    if (!previewContainer) return;
+    if (!this.selectedVisitPhotos.length) {
+      previewContainer.innerHTML = '';
+      return;
+    }
+    previewContainer.innerHTML = this.selectedVisitPhotos.map((url, idx) => `
+      <div style="position:relative; display:inline-block;">
+        <img src="${this._escapeHtml(url)}" alt="Visit Photo ${idx + 1}" style="width:52px; height:52px; object-fit:cover; border-radius:6px; border:1px solid #10B981; display:block;">
+        <button type="button" onclick="App.removeVisitPhoto(${idx})" title="Remove photo" style="position:absolute; top:-6px; right:-6px; width:18px; height:18px; border-radius:50%; border:none; background:#EF4444; color:#FFF; font-size:11px; font-weight:800; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center;">×</button>
+      </div>
+    `).join('');
+  },
+
+  removeVisitPhoto(index) {
+    if (index >= 0 && index < this.selectedVisitPhotos.length) {
+      this.selectedVisitPhotos.splice(index, 1);
+      this.renderVisitPhotoPreviews();
+    }
+  },
 
   handleVisitPhotosSelect(event) {
-    const files = Array.from(event.target.files || []).slice(0, 2);
-    const previewContainer = document.getElementById('visitPhotoPreviews');
-    this.selectedVisitPhotos = [];
+    const files = Array.from(event.target.files || []);
+    if (!files.length) return;
 
-    if (previewContainer) previewContainer.innerHTML = '';
+    const remainingSlots = Math.max(0, 2 - this.selectedVisitPhotos.length);
+    const filesToRead = remainingSlots > 0 ? files.slice(0, remainingSlots) : files.slice(0, 2);
+    if (remainingSlots === 0) {
+      this.selectedVisitPhotos = [];
+    }
 
-    files.forEach(file => {
+    filesToRead.forEach(file => {
       const reader = new FileReader();
       reader.onload = (e) => {
         const url = e.target.result;
-        this.selectedVisitPhotos.push(url);
-        if (previewContainer) {
-          const img = document.createElement('img');
-          img.src = url;
-          img.style.width = '48px';
-          img.style.height = '48px';
-          img.style.objectFit = 'cover';
-          img.style.borderRadius = '6px';
-          img.style.border = '1px solid #10B981';
-          previewContainer.appendChild(img);
+        if (this.selectedVisitPhotos.length < 2) {
+          this.selectedVisitPhotos.push(url);
+          this.renderVisitPhotoPreviews();
         }
       };
       reader.readAsDataURL(file);
     });
+
+    if (event.target) event.target.value = '';
+  },
+
+  editBlockSchoolVisit(visitId) {
+    const visit = (this.cachedBlockVisits || []).find(v => String(v.id) === String(visitId));
+    if (!visit) {
+      alert('Could not locate this visit record to edit. Please refresh and try again.');
+      return;
+    }
+
+    this.editingVisitId = visit.id;
+
+    const schoolSelect = document.getElementById('visitFormSchoolSelect');
+    if (schoolSelect && visit.school_id !== undefined && visit.school_id !== null) {
+      const targetVal = String(visit.school_id);
+      if (!Array.from(schoolSelect.options).some(o => o.value === targetVal)) {
+        const opt = document.createElement('option');
+        opt.value = targetVal;
+        opt.textContent = `${visit.school_name || 'School'} (${visit.school_udise || ''})`;
+        schoolSelect.appendChild(opt);
+      }
+      schoolSelect.value = targetVal;
+    }
+
+    const dateInput = document.getElementById('visitFormDate');
+    if (dateInput) dateInput.value = visit.visit_date || new Date().toISOString().split('T')[0];
+
+    const purposeInput = document.getElementById('visitFormPurpose');
+    if (purposeInput) purposeInput.value = visit.visit_purpose || 'Monthly Kuzu Phonics Academic Mentoring & Verification';
+
+    const statusSelect = document.getElementById('visitFormActivityStatus');
+    if (statusSelect) {
+      const statusVal = String(visit.monthly_activity_status || 'COMPLETED').toUpperCase();
+      statusSelect.value = ['COMPLETED', 'IN_PROGRESS', 'NEEDS_SUPPORT'].includes(statusVal) ? statusVal : 'COMPLETED';
+    }
+
+    const c8 = (visit.checklist_8 && typeof visit.checklist_8 === 'object') ? visit.checklist_8 : {};
+    const checklistKeys = [
+      'activities_regular', 'calendar_aligned', 'tlm_utilized', 'children_participating',
+      'progress_records', 'head_observations', 'fortnightly_discussions', 'evidence_uploaded'
+    ];
+    checklistKeys.forEach(k => {
+      const val = String(c8[k] || 'YES').toUpperCase();
+      const radio = document.querySelector(`input[name="vc8_${k}"][value="${val}"]`) ||
+        document.querySelector(`input[name="vc8_${k}"][value="YES"]`);
+      if (radio) radio.checked = true;
+    });
+
+    const chEl = document.getElementById('visitFormChallenges');
+    if (chEl) chEl.value = visit.challenges_observed || '';
+
+    const supEl = document.getElementById('visitFormAcademicSupport');
+    if (supEl) supEl.value = visit.academic_support_provided || '';
+
+    const remEl = document.getElementById('visitFormRemarks');
+    if (remEl) remEl.value = visit.remarks_followup || '';
+
+    const expEl = document.getElementById('visitFormExperience');
+    if (expEl) expEl.value = visit.findings_experience || '';
+
+    this.selectedVisitPhotos = Array.isArray(visit.photos) ? [...visit.photos].slice(0, 2) : [];
+    this.renderVisitPhotoPreviews();
+
+    const banner = document.getElementById('visitFormModeBanner');
+    const bannerText = document.getElementById('visitFormModeText');
+    if (banner) banner.style.display = 'flex';
+    if (bannerText) {
+      bannerText.textContent = `✏️ Editing Visit Log: ${visit.school_name || 'School'} (${visit.visit_date || ''})`;
+    }
+
+    const submitBtn = document.getElementById('visitFormSubmitBtn');
+    if (submitBtn) {
+      submitBtn.textContent = '💾 Update Visit Log →';
+      submitBtn.style.background = 'linear-gradient(135deg, #2563EB, #4F46E5)';
+    }
+
+    const formBox = document.getElementById('blockVisitFormCollapse');
+    if (formBox) {
+      formBox.style.display = 'block';
+      formBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  },
+
+  async deleteBlockSchoolVisit(visitId) {
+    const visit = (this.cachedBlockVisits || []).find(v => String(v.id) === String(visitId));
+    const label = visit ? `${visit.school_name || 'this school'} (${visit.visit_date || 'visit'})` : `visit #${visitId}`;
+    if (!confirm(`Delete the periodical school visit log for ${label}?\n\nThis will permanently remove the visit record from your Block and District/State reports.`)) {
+      return;
+    }
+
+    const res = await ApiService.deleteSchoolVisit(visitId);
+    if (res && res.success) {
+      if (String(this.editingVisitId || '') === String(visitId)) {
+        this.cancelBlockVisitForm();
+      }
+      this.showToast(`🗑️ ${res.message || 'School visit log deleted.'}`);
+      await this.loadBlockAdminDashboard();
+    } else {
+      alert((res && res.message) || 'Failed to delete school visit log.');
+    }
+  },
+
+  openVisitPhotoPreview(visitId, photoIndex) {
+    const visit = (this.cachedBlockVisits || []).find(v => String(v.id) === String(visitId));
+    if (!visit || !Array.isArray(visit.photos) || !visit.photos[photoIndex]) return;
+    const title = `${visit.school_name || 'School'} • Visited by ${visit.block_admin_name || 'Block Officer'} on ${visit.visit_date || ''}`;
+    this.openPhotoPreviewModal(visit.photos[photoIndex], title, visit.findings_experience || '');
   },
 
   async submitBlockSchoolVisit() {
@@ -2700,27 +2898,27 @@ const App = {
       return;
     }
 
-    const photos = this.selectedVisitPhotos.length ? this.selectedVisitPhotos : ['assets/kids_hero_illustration.jpg'];
-
-    const res = await ApiService.submitSchoolVisit({
-      school_id: schoolId,
+    const payload = {
+      school_id: Number(schoolId),
       visit_date: visitDate || new Date().toISOString().split('T')[0],
       monthly_activity_status: status || 'COMPLETED',
       findings_experience: experience,
-      photos
-    });
+      photos: [...this.selectedVisitPhotos]
+    };
 
-    if (res.success) {
-      this.showToast('✅ School visit logged and findings shared with Super Admin & District Directorate!');
-      this.toggleBlockVisitForm();
-      this.selectedVisitPhotos = [];
-      const prev = document.getElementById('visitPhotoPreviews');
-      if (prev) prev.innerHTML = '';
-      const exp = document.getElementById('visitFormExperience');
-      if (exp) exp.value = '';
+    const isEditing = Boolean(this.editingVisitId);
+    const res = isEditing
+      ? await ApiService.updateSchoolVisit(this.editingVisitId, payload)
+      : await ApiService.submitSchoolVisit(payload);
+
+    if (res && res.success) {
+      this.showToast(isEditing
+        ? `✅ ${res.message || 'School visit log updated successfully!'}`
+        : '✅ School visit logged and findings shared with Super Admin & District Directorate!');
+      this.cancelBlockVisitForm();
       await this.loadBlockAdminDashboard();
     } else {
-      alert(res.message || 'Logging visit failed.');
+      alert((res && res.message) || (isEditing ? 'Updating visit failed.' : 'Logging visit failed.'));
     }
   },
 
@@ -2769,47 +2967,69 @@ const App = {
     try {
       const visitsRes = await ApiService.getSchoolVisits();
       const visits = visitsRes.visits || [];
+      this.cachedBlockVisits = visits;
       const visitsContainer = document.getElementById('blockAdminVisitsContainer');
       if (visitsContainer) {
         if (visits.length === 0) {
           visitsContainer.innerHTML = '<div style="color:#94A3B8; font-size:12px; padding:8px 0;">No school inspection visits logged yet. Click \'Open Visit Logger Form\' above to record your first visit.</div>';
         } else {
-          visitsContainer.innerHTML = visits.map(v => `
-            <div style="background:rgba(30,41,59,0.7); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px; margin-bottom:10px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div>
-                  <strong style="color:#F8FAFC; font-size:13px;">🏫 ${v.school_name}</strong>
-                  <span style="font-size:11px; color:#60A5FA; margin-left:6px;">UDISE: ${v.school_udise}</span>
+          visitsContainer.innerHTML = visits.map(v => {
+            const st = String(v.monthly_activity_status || 'COMPLETED').toUpperCase();
+            const statusClass = st === 'COMPLETED' ? 'status-verified' : (st === 'NEEDS_SUPPORT' ? 'status-submitted' : 'status-assigned');
+            const statusLabel = st === 'COMPLETED'
+              ? '✅ Activity Completed'
+              : (st === 'NEEDS_SUPPORT' ? '⚠️ Needs Support' : '◐ In Progress');
+            const c8Vals = v.checklist_8 && typeof v.checklist_8 === 'object' ? Object.values(v.checklist_8) : [];
+            const yesCount = c8Vals.filter(x => String(x).toUpperCase() === 'YES').length;
+            const safeId = this._escapeHtml(v.id);
+
+            return `
+              <div style="background:rgba(30,41,59,0.7); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px; margin-bottom:10px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <div>
+                    <strong style="color:#F8FAFC; font-size:13px;">🏫 ${this._escapeHtml(v.school_name)}</strong>
+                    <span style="font-size:11px; color:#60A5FA; margin-left:6px;">UDISE: ${this._escapeHtml(v.school_udise)}</span>
+                    ${v.updated_at ? `<span style="font-size:10px; color:#93C5FD; background:rgba(59,130,246,0.16); border:1px solid rgba(96,165,250,0.35); padding:1px 6px; border-radius:999px; margin-left:6px;">Edited</span>` : ''}
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-size:11px; color:#94A3B8;">📅 ${this._escapeHtml(v.visit_date)}</span>
+                    <span class="task-status-pill ${statusClass}">${statusLabel}</span>
+                    ${c8Vals.length ? `<span style="font-size:10.5px; font-weight:700; color:#6EE7B7; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); padding:2px 7px; border-radius:999px;">8-Pt: ${yesCount}/${c8Vals.length} Yes</span>` : ''}
+                    <button type="button" onclick="App.editBlockSchoolVisit('${safeId}')" style="background:rgba(59,130,246,0.2); border:1px solid #60A5FA; color:#DBEAFE; padding:4px 9px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">✏️ Edit</button>
+                    <button type="button" onclick="App.deleteBlockSchoolVisit('${safeId}')" style="background:rgba(239,68,68,0.18); border:1px solid #F87171; color:#FECACA; padding:4px 9px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">🗑️ Delete</button>
+                  </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                  <span style="font-size:11px; color:#94A3B8;">📅 ${v.visit_date}</span>
-                  <span class="task-status-pill ${v.monthly_activity_status === 'COMPLETED' ? 'status-verified' : 'status-assigned'}">
-                    ${v.monthly_activity_status === 'COMPLETED' ? '✅ Activity Completed' : '⏳ In Progress'}
-                  </span>
-                </div>
+                ${v.visit_purpose ? `<div style="font-size:11.5px; color:#94A3B8; margin-top:6px;"><strong>Purpose:</strong> ${this._escapeHtml(v.visit_purpose)}</div>` : ''}
+                <p style="font-size:12px; color:#CBD5E1; margin:8px 0; line-height:1.45;">
+                  <strong>Experience &amp; Findings:</strong> "${this._escapeHtml(v.findings_experience)}"
+                </p>
+                ${(v.challenges_observed || v.academic_support_provided || v.remarks_followup) ? `
+                  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin:6px 0 8px; font-size:11.5px;">
+                    ${v.challenges_observed ? `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(248,113,113,0.25); border-radius:6px; padding:6px 8px; color:#FECACA;"><strong>Challenges:</strong> ${this._escapeHtml(v.challenges_observed)}</div>` : ''}
+                    ${v.academic_support_provided ? `<div style="background:rgba(16,185,129,0.1); border:1px solid rgba(52,211,153,0.25); border-radius:6px; padding:6px 8px; color:#A7F3D0;"><strong>Support Provided:</strong> ${this._escapeHtml(v.academic_support_provided)}</div>` : ''}
+                    ${v.remarks_followup ? `<div style="background:rgba(99,102,241,0.1); border:1px solid rgba(129,140,248,0.25); border-radius:6px; padding:6px 8px; color:#C7D2FE;"><strong>Follow-up:</strong> ${this._escapeHtml(v.remarks_followup)}</div>` : ''}
+                  </div>
+                ` : ''}
+                ${v.photos && v.photos.length ? `
+                  <div style="display:flex; gap:10px; margin-top:8px; flex-wrap:wrap;">
+                    ${v.photos.map((p, idx) => `
+                      <div style="position:relative; cursor:pointer;" onclick="App.openVisitPhotoPreview('${safeId}', ${idx})">
+                        <img src="${this._escapeHtml(p)}" alt="Photo" style="width:90px; height:60px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.25); display:block; transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
+                        <span style="position:absolute; bottom:2px; right:2px; background:rgba(0,0,0,0.7); color:#FFF; font-size:9px; padding:1px 4px; border-radius:3px;">🔍 Zoom</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
-              <p style="font-size:12px; color:#CBD5E1; margin:8px 0; line-height:1.45;">
-                <strong>Experience & Findings:</strong> "${v.findings_experience}"
-              </p>
-              ${v.photos && v.photos.length ? `
-                <div style="display:flex; gap:10px; margin-top:8px; flex-wrap:wrap;">
-                  ${v.photos.map(p => `
-                    <div style="position:relative; cursor:pointer;" onclick="App.openPhotoPreviewModal('${p}', '${(v.school_name || '').replace(/'/g, "\\'")} • Visited by ${(v.block_admin_name || '').replace(/'/g, "\\'")} on ${v.visit_date}', '${(v.findings_experience || '').replace(/'/g, "\\'")}')">
-                      <img src="${p}" alt="Photo" style="width:90px; height:60px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.25); display:block; transition:transform 0.2s;" onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform='scale(1)'">
-                      <span style="position:absolute; bottom:2px; right:2px; background:rgba(0,0,0,0.7); color:#FFF; font-size:9px; padding:1px 4px; border-radius:3px;">🔍 Zoom</span>
-                    </div>
-                  `).join('')}
-                </div>
-              ` : ''}
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
 
       const bCartVisitsStat = document.getElementById('blockCartVisitsStat');
       const bCartSchoolsStat = document.getElementById('blockCartSchoolsStat');
-      if (bCartVisitsStat) bCartVisitsStat.textContent = `${visits.length} Visits Logged`;
-      if (bCartSchoolsStat) bCartSchoolsStat.textContent = `${schools.length} Schools in Block`;
+      if (bCartVisitsStat) bCartVisitsStat.textContent = `${visits.length} ${visits.length === 1 ? 'Visit' : 'Visits'} Logged`;
+      if (bCartSchoolsStat) bCartSchoolsStat.textContent = `${schools.length} ${schools.length === 1 ? 'School' : 'Schools'} in Block`;
     } catch (err) {
       console.warn('[Block Visits Load Error]', err);
     }

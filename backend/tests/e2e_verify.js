@@ -151,8 +151,75 @@ async function runTests() {
     assert.ok(csvExport.raw.includes('Submission ID,District,Block,School Name'));
     console.log('✅ [Test 7] Block Admin Mentoring Review & SCERT/HPC CSV Report Export verified.');
 
+    // 8. Block Admin Periodical School Visits CRUD (Create, Edit/Update, Horizontal Isolation & Delete)
+    const createVisitRes = await request(
+      'POST',
+      '/api/v1/visits',
+      {
+        school_id: 1,
+        visit_date: '2026-11-12',
+        visit_purpose: 'Monthly phonics spot check',
+        monthly_activity_status: 'IN_PROGRESS',
+        checklist_8: { activities_regular: 'YES', calendar_aligned: 'PARTIALLY' },
+        findings_experience: 'Initial visit note before correction.',
+        photos: ['assets/kuzu_mascot.jpg']
+      },
+      loginBlockGtk.data.token
+    );
+    assert.strictEqual(createVisitRes.status, 201);
+    const createdVisitId = createVisitRes.data.visit.id;
+
+    const updateVisitRes = await request(
+      'PUT',
+      `/api/v1/visits/${createdVisitId}`,
+      {
+        school_id: 1,
+        visit_date: '2026-11-15',
+        visit_purpose: 'Updated academic mentoring visit',
+        monthly_activity_status: 'COMPLETED',
+        checklist_8: { activities_regular: 'YES', calendar_aligned: 'YES', tlm_utilized: 'PARTIALLY' },
+        findings_experience: 'Corrected visit findings after review.',
+        challenges_observed: 'Need extra sound cards.',
+        academic_support_provided: 'Demonstrated blending game.',
+        remarks_followup: 'Re-check next month.',
+        photos: []
+      },
+      loginBlockGtk.data.token
+    );
+    assert.strictEqual(updateVisitRes.status, 200);
+    assert.strictEqual(updateVisitRes.data.visit.monthly_activity_status, 'COMPLETED');
+    assert.strictEqual(updateVisitRes.data.visit.visit_date, '2026-11-15');
+    assert.strictEqual(updateVisitRes.data.visit.findings_experience, 'Corrected visit findings after review.');
+    assert.strictEqual(updateVisitRes.data.visit.checklist_8.tlm_utilized, 'PARTIALLY');
+    assert.strictEqual(updateVisitRes.data.visit.photos.length, 0);
+
+    // Cross-block isolation: Gangtok Block Admin cannot edit or delete Namchi Block visit (v-002)
+    const crossBlockEdit = await request(
+      'PUT',
+      '/api/v1/visits/v-002',
+      { findings_experience: 'Unauthorized cross-block tamper' },
+      loginBlockGtk.data.token
+    );
+    assert.strictEqual(crossBlockEdit.status, 403);
+
+    const crossBlockDel = await request('DELETE', '/api/v1/visits/v-002', null, loginBlockGtk.data.token);
+    assert.strictEqual(crossBlockDel.status, 403);
+
+    // Delete own block visit log
+    const deleteVisitRes = await request('DELETE', `/api/v1/visits/${createdVisitId}`, null, loginBlockGtk.data.token);
+    assert.strictEqual(deleteVisitRes.status, 200);
+    assert.strictEqual(deleteVisitRes.data.deletedId, createdVisitId);
+
+    const visitsAfterDelete = await request('GET', '/api/v1/visits', null, loginBlockGtk.data.token);
+    assert.strictEqual(visitsAfterDelete.status, 200);
+    assert.ok(!visitsAfterDelete.data.visits.some(v => v.id === createdVisitId), 'Deleted visit should not appear in GET /visits');
+
+    const deleteAgain = await request('DELETE', `/api/v1/visits/${createdVisitId}`, null, loginBlockGtk.data.token);
+    assert.strictEqual(deleteAgain.status, 404);
+    console.log('✅ [Test 8] Block Admin Periodical School Visits Create, Edit/Update, Cross-Block Isolation & Delete verified.');
+
     console.log('================================================================');
-    console.log('  ALL 7 E2E MODULE TESTS PASSED SUCCESSFULLY!                   ');
+    console.log('  ALL 8 E2E MODULE TESTS PASSED SUCCESSFULLY!                   ');
     console.log('================================================================');
   } finally {
     server.close();

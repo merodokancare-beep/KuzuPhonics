@@ -1434,6 +1434,41 @@ const ApiService = {
     }
   },
 
+  async createSchoolVisit(payload) {
+    return this.submitSchoolVisit(payload);
+  },
+
+  async updateSchoolVisit(visitId, payload) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/visits/${encodeURIComponent(visitId)}`, {
+        method: 'PUT',
+        headers: this.getHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      return { success: false, message: data.message || `Failed to update school visit (HTTP ${res.status})` };
+    } catch (err) {
+      console.error('[API Error] updateSchoolVisit failed:', err);
+      return { success: false, message: err.message };
+    }
+  },
+
+  async deleteSchoolVisit(visitId) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/visits/${encodeURIComponent(visitId)}`, {
+        method: 'DELETE',
+        headers: this.getHeaders()
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) return data;
+      return { success: false, message: data.message || `Failed to delete school visit (HTTP ${res.status})` };
+    } catch (err) {
+      console.error('[API Error] deleteSchoolVisit failed:', err);
+      return { success: false, message: err.message };
+    }
+  },
+
   // ==========================================
   // SCHOOL USER & TEACHER NOMINATIONS
   // ==========================================

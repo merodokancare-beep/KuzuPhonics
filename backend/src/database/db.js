@@ -1431,7 +1431,7 @@ function mergeWithDefaults(parsed) {
   ];
 
   // Reconcile any seeded visit (v-seed-*) whose school_id previously pointed to a school in a different block
-  const rawVisits = Array.isArray(parsed.school_visits) && parsed.school_visits.length ? parsed.school_visits : defaults.school_visits;
+  const rawVisits = Array.isArray(parsed.school_visits) ? parsed.school_visits : defaults.school_visits;
   const reconciledVisits = rawVisits.map(v => {
     const linkedSchool = mergedSchools.find(s => Number(s.id) === Number(v.school_id));
     if (String(v.id || '').startsWith('v-seed-') && (!linkedSchool || Number(linkedSchool.block_id) !== Number(v.block_id))) {
