@@ -700,7 +700,7 @@ const ApiService = {
       const data = await res.json();
       if (data.success && Array.isArray(data.assignments)) {
         const merged = [
-          ...mappedCustom.filter(mc => !data.assignments.some(da => da.taskTitle === mc.taskTitle)),
+          ...mappedCustom.filter(mc => !data.assignments.some(da => String(da.id) === String(mc.id) || da.taskTitle === mc.taskTitle)),
           ...data.assignments
         ];
         return { success: true, count: merged.length, assignments: merged };
@@ -709,6 +709,92 @@ const ApiService = {
       // Fallback
     }
     return { success: true, count: mappedCustom.length, assignments: mappedCustom };
+  },
+
+  async updateDirectTask(assignmentId, taskPayload, previousTitle = '') {
+    // Sync local custom cache if present
+    try {
+      const customTasks = JSON.parse(localStorage.getItem('kuzu_custom_assigned_tasks') || '[]');
+      const nt = taskPayload.new_task || {};
+      let updatedLocal = false;
+      const nextCustom = customTasks.map(ct => {
+        if (String(ct.progressId) === String(assignmentId) || (previousTitle && ct.task?.title === previousTitle)) {
+          updatedLocal = true;
+          return {
+            ...ct,
+            dueDate: taskPayload.due_date || ct.dueDate,
+            timeFrameLabel: taskPayload.time_frame_label || ct.timeFrameLabel,
+            task: {
+              ...ct.task,
+              title: nt.title || ct.task?.title,
+              monthName: nt.month_name || ct.task?.monthName,
+              grade: taskPayload.target_grade === 'BOTH' ? 'LKG' : (taskPayload.target_grade || ct.task?.grade),
+              targetGradeScope: taskPayload.target_grade || ct.task?.targetGradeScope,
+              targetPhonemes: nt.target_phonemes ?? ct.task?.targetPhonemes,
+              studentPracticeWords: nt.student_practice_words ?? ct.task?.studentPracticeWords,
+              studentActivityInstructions: nt.student_activity_instructions ?? ct.task?.studentActivityInstructions,
+              guidelines: nt.guidelines ?? ct.task?.guidelines,
+              instructionScript: nt.instruction_script ?? ct.task?.instructionScript,
+              tlmRequirements: nt.tlm_requirements || ct.task?.tlmRequirements,
+              uploadedReferenceVideoUrl: nt.uploaded_reference_video_url ?? ct.task?.uploadedReferenceVideoUrl,
+              referenceVideoUrl: nt.uploaded_reference_video_url || nt.reference_video_url || ct.task?.referenceVideoUrl,
+              studentVideoUrl: nt.student_video_url || nt.uploaded_reference_video_url || nt.reference_video_url || ct.task?.studentVideoUrl,
+              youtubeUrl: nt.youtube_url ?? ct.task?.youtubeUrl
+            }
+          };
+        }
+        return ct;
+      });
+      if (updatedLocal) {
+        localStorage.setItem('kuzu_custom_assigned_tasks', JSON.stringify(nextCustom));
+      }
+    } catch (_) {}
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/tasks/assignments/${encodeURIComponent(assignmentId)}`, {
+        method: 'PUT',
+        headers: this.getHeaders(),
+        body: JSON.stringify(taskPayload)
+      });
+      const data = await res.json();
+      if (data.success) return data;
+      if (res.status !== 404 || !String(assignmentId).startsWith('custom-prog-')) {
+        return data;
+      }
+    } catch (err) {
+      console.warn('[API Fallback] Updated directive locally:', err.message);
+    }
+
+    return { success: true, message: 'Directive updated locally.' };
+  },
+
+  async deleteDirectTask(assignmentId, taskTitle = '') {
+    // Remove matching entry from local custom cache if present
+    try {
+      const customTasks = JSON.parse(localStorage.getItem('kuzu_custom_assigned_tasks') || '[]');
+      const filtered = customTasks.filter(ct =>
+        String(ct.progressId) !== String(assignmentId) &&
+        (!taskTitle || ct.task?.title !== taskTitle)
+      );
+      if (filtered.length !== customTasks.length) {
+        localStorage.setItem('kuzu_custom_assigned_tasks', JSON.stringify(filtered));
+      }
+    } catch (_) {}
+
+    if (String(assignmentId).startsWith('custom-prog-')) {
+      return { success: true, message: 'Local directive removed.' };
+    }
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/tasks/assignments/${encodeURIComponent(assignmentId)}`, {
+        method: 'DELETE',
+        headers: this.getHeaders()
+      });
+      return await res.json();
+    } catch (err) {
+      console.warn('[API Fallback] Delete directive network error:', err.message);
+      return { success: false, message: 'Unable to reach server to delete directive.' };
+    }
   },
 
   async getVerificationStats() {

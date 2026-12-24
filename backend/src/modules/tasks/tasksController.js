@@ -351,6 +351,147 @@ async function getAllAssignments(req, res) {
   });
 }
 
+// PUT /api/v1/tasks/assignments/:id
+// Super Admin updates an existing dispatched directive and its linked phonics task
+async function updateDirectAssignment(req, res) {
+  const assignmentId = String(req.params.id || '');
+  const assignment = (memoryStore.direct_task_assignments || []).find(a => String(a.id) === assignmentId);
+
+  if (!assignment) {
+    return res.status(404).json({ success: false, message: 'Dispatched task assignment not found.' });
+  }
+
+  const {
+    target_grade,
+    target_district_id,
+    target_block_id,
+    target_school_id,
+    due_date,
+    time_frame_label,
+    assignment_notes,
+    new_task
+  } = req.body || {};
+
+  if (target_grade !== undefined && target_grade !== '') assignment.target_grade = target_grade;
+  if (target_district_id !== undefined) {
+    assignment.target_district_id = target_district_id ? parseInt(target_district_id, 10) : null;
+  }
+  if (target_block_id !== undefined) {
+    assignment.target_block_id = target_block_id ? parseInt(target_block_id, 10) : null;
+  }
+  if (target_school_id !== undefined) {
+    assignment.target_school_id = target_school_id ? parseInt(target_school_id, 10) : null;
+  }
+  if (due_date !== undefined && due_date !== '') assignment.due_date = due_date;
+  if (time_frame_label !== undefined) assignment.time_frame_label = time_frame_label;
+  if (assignment_notes !== undefined) assignment.assignment_notes = assignment_notes;
+  assignment.updated_at = new Date().toISOString();
+
+  const task = (memoryStore.phonics_tasks || []).find(t => Number(t.id) === Number(assignment.task_id));
+  if (task && new_task && typeof new_task === 'object') {
+    if (new_task.title !== undefined && String(new_task.title).trim()) task.title = String(new_task.title).trim();
+    if (new_task.month_name !== undefined && new_task.month_name !== '') task.month_name = new_task.month_name;
+    if (new_task.target_grade !== undefined && new_task.target_grade !== '') task.target_grade = new_task.target_grade;
+    if (time_frame_label !== undefined || new_task.time_frame_label !== undefined) {
+      task.time_frame_label = time_frame_label || new_task.time_frame_label || task.time_frame_label;
+    }
+    if (new_task.target_phonemes !== undefined) task.target_phonemes = new_task.target_phonemes;
+    if (new_task.student_practice_words !== undefined) task.student_practice_words = new_task.student_practice_words;
+    if (new_task.student_activity_instructions !== undefined) task.student_activity_instructions = new_task.student_activity_instructions;
+    if (new_task.guidelines !== undefined) task.guidelines = new_task.guidelines;
+    if (new_task.instruction_script !== undefined) task.instruction_script = new_task.instruction_script;
+    if (Array.isArray(new_task.tlm_requirements)) task.tlm_requirements = new_task.tlm_requirements;
+    if (Array.isArray(new_task.strict_compliance_rules)) task.strict_compliance_rules = new_task.strict_compliance_rules;
+    if (new_task.uploaded_reference_video_url !== undefined) {
+      task.uploaded_reference_video_url = new_task.uploaded_reference_video_url;
+    }
+    if (new_task.reference_video_url !== undefined) task.reference_video_url = new_task.reference_video_url;
+    if (new_task.student_video_url !== undefined) task.student_video_url = new_task.student_video_url;
+    if (new_task.youtube_url !== undefined) task.youtube_url = new_task.youtube_url;
+    task.updated_at = new Date().toISOString();
+  }
+
+  saveStore();
+  logAuditEvent(req.user.id, 'TASK_ASSIGNMENT_UPDATED', 'direct_task_assignments', assignment.id, {
+    task_id: assignment.task_id,
+    title: task?.title || 'Updated Directive',
+    target_grade: assignment.target_grade,
+    due_date: assignment.due_date
+  });
+
+  const targetDistrict = assignment.target_district_id
+    ? memoryStore.districts.find(d => d.id === assignment.target_district_id)
+    : null;
+  const targetBlock = assignment.target_block_id
+    ? memoryStore.blocks.find(b => b.id === assignment.target_block_id)
+    : null;
+
+  return res.status(200).json({
+    success: true,
+    message: `Directive "${task ? task.title : assignment.id}" updated successfully.`,
+    assignment: {
+      ...assignment,
+      taskTitle: task ? task.title : 'Unknown Task',
+      activityCode: task ? task.activity_code : '',
+      scopeDescription: targetBlock
+        ? `Block: ${targetBlock.name}`
+        : (targetDistrict ? `District: ${targetDistrict.name}` : 'Statewide (All 6 Districts)'),
+      task: task || null
+    },
+    task: task || null
+  });
+}
+
+// DELETE /api/v1/tasks/assignments/:id
+// Super Admin deletes a dispatched directive (and cleans up unreferenced task & unsubmitted progress)
+async function deleteDirectAssignment(req, res) {
+  const assignmentId = String(req.params.id || '');
+  const list = memoryStore.direct_task_assignments || [];
+  const idx = list.findIndex(a => String(a.id) === assignmentId);
+
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: 'Dispatched task assignment not found.' });
+  }
+
+  const [removed] = list.splice(idx, 1);
+  const linkedTaskId = Number(removed.task_id);
+  const linkedTask = (memoryStore.phonics_tasks || []).find(t => Number(t.id) === linkedTaskId);
+  const removedTitle = linkedTask?.title || assignmentId;
+
+  // Remove teacher progress rows tied to this assignment if they don't already have classroom video submissions
+  const submittedProgressIds = new Set(
+    (memoryStore.submissions || []).map(s => String(s.progress_id || ''))
+  );
+  if (Array.isArray(memoryStore.teacher_task_progress)) {
+    memoryStore.teacher_task_progress = memoryStore.teacher_task_progress.filter(p => {
+      if (String(p.assignment_id) === assignmentId && !submittedProgressIds.has(String(p.id))) {
+        return false;
+      }
+      return true;
+    });
+  }
+
+  // If no other assignment and no historical submission references this task, remove from phonics_tasks too
+  const stillAssigned = list.some(a => Number(a.task_id) === linkedTaskId);
+  const hasSubmissions = (memoryStore.submissions || []).some(s => Number(s.task_id) === linkedTaskId);
+  if (!stillAssigned && !hasSubmissions && Array.isArray(memoryStore.phonics_tasks)) {
+    memoryStore.phonics_tasks = memoryStore.phonics_tasks.filter(t => Number(t.id) !== linkedTaskId);
+  }
+
+  saveStore();
+  logAuditEvent(req.user.id, 'TASK_ASSIGNMENT_DELETED', 'direct_task_assignments', assignmentId, {
+    task_id: linkedTaskId,
+    title: removedTitle,
+    removedFromTaskCatalog: !stillAssigned && !hasSubmissions
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: `Directive "${removedTitle}" deleted successfully.`,
+    deletedId: assignmentId
+  });
+}
+
 // GET /api/v1/tasks/notifications
 // Returns all notifications applicable to the logged-in user, indicating unseen vs seen status
 async function getMyNotifications(req, res) {
@@ -490,6 +631,8 @@ module.exports = {
   getMyTaskFeed,
   markTaskCompleted,
   getAllAssignments,
+  updateDirectAssignment,
+  deleteDirectAssignment,
   getMyNotifications,
   markNotificationRead,
   markAllNotificationsRead,

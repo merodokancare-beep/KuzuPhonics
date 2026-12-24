@@ -27,4 +27,8 @@ router.post('/assign-direct', authenticateToken, requireRoles(['SUPER_ADMIN', 'D
 // Administrative route: view all assignments
 router.get('/assignments', authenticateToken, requireRoles(['SUPER_ADMIN', 'DISTRICT_ADMIN', 'BLOCK_ADMIN']), tasksController.getAllAssignments);
 
+// Super Admin routes: edit or delete dispatched task directives
+router.put('/assignments/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), tasksController.updateDirectAssignment);
+router.delete('/assignments/:id', authenticateToken, requireRoles(['SUPER_ADMIN']), tasksController.deleteDirectAssignment);
+
 module.exports = router;

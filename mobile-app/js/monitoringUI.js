@@ -106,11 +106,36 @@ const MonitoringUI = {
     // Update top 4 headline KPIs
     const s = data.summary || {};
     const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    setTxt('sdKpiTotalBlocks', s.totalBlocks ?? 33);
-    setTxt('sdKpiBlocksReporting', `${s.blocksReporting ?? 0}/${s.totalBlocks ?? 33}`);
+    const totalBlocks = s.totalBlocks ?? 33;
+    const blocksReporting = s.blocksReporting ?? 0;
+    const challengesOpen = s.challengesRequiringSupport ?? 0;
+
+    setTxt('sdKpiTotalBlocks', totalBlocks);
+    setTxt('sdKpiBlocksReporting', `${blocksReporting}/${totalBlocks}`);
     setTxt('sdKpiSchoolVisits', s.schoolVisitsThisMonth ?? 0);
-    setTxt('sdKpiChallengesOpen', s.challengesRequiringSupport ?? 0);
-    setTxt('superMetricBlocks', s.totalBlocks ?? 33);
+    setTxt('sdKpiChallengesOpen', challengesOpen);
+    setTxt('superMetricBlocks', totalBlocks);
+
+    // Sync Super Admin Sidebar, Sub-Tab & Overview Launcher badges
+    const chBadge = document.getElementById('saDockBadgeChallenges');
+    if (chBadge) {
+      chBadge.textContent = challengesOpen;
+      chBadge.classList.toggle('badge-hot', challengesOpen > 0);
+    }
+    const monChBadge = document.getElementById('saMonChallengesBadge');
+    if (monChBadge) {
+      monChBadge.textContent = challengesOpen;
+      monChBadge.classList.toggle('badge-hot', challengesOpen > 0);
+    }
+    setTxt('superCartMonitoringPill', `${blocksReporting}/${totalBlocks} Reporting`);
+    setTxt('superCartMonitoringCount', `${blocksReporting}/${totalBlocks} Blocks Active • ${challengesOpen} Challenge${challengesOpen === 1 ? '' : 's'}`);
+
+    const activeFilterCount = Object.values(applied).filter(v => v && v !== 'all').length;
+    setTxt('sdActiveFilterCount', activeFilterCount > 0 ? `${activeFilterCount} Active` : 'All');
+
+    if (typeof this.renderSuperAdminPriorityQueue === 'function') {
+      this.renderSuperAdminPriorityQueue();
+    }
 
     // Render 5 Monthly Implementation Progress Bars
     const m = data.monthlyStatus || {};

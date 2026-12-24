@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kuzu Phonics">
   <link rel="apple-touch-icon" href="assets/kuzu_mascot.jpg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/styles.css?v=9.3">
+  <link rel="stylesheet" href="css/styles.css?v=9.5">
   <link rel="icon" type="image/jpeg" href="assets/kuzu_mascot.jpg">
 </head>
 <body>
@@ -2398,331 +2398,483 @@
       <!-- DASHBOARD 4: SUPER ADMIN EXECUTIVE COMMAND CENTER         -->
       <!-- ========================================================= -->
       <section id="dashboard-super-admin" class="view-section">
-        <div class="sa-command-shell">
+        <div id="saWorkspaceLayout" class="sa-workspace-layout">
 
-          <!-- 1. SLEEK EXECUTIVE HERO HEADER & GLOBAL QUICK ACTIONS -->
-          <div class="sa-hero">
-            <div class="sa-hero-top">
-              <div class="sa-identity">
-                <div class="sa-crest">👑</div>
-                <div>
-                  <div class="sa-eyebrow-row">
-                    <span class="sa-live-pill">
-                      <span class="sa-live-dot"></span>
-                      <span id="superTaskStatusSummary">State Apex Online</span>
-                    </span>
-                    <span class="sa-role-chip">DIET Gangtok • Statewide Control</span>
-                  </div>
-                  <h2 id="superAdminPersonName" class="sa-title">Dr. P. Sharma (Academic Apex)</h2>
-                  <p class="sa-subtitle">Government of Sikkim • Central Command across all Districts, Blocks, Schools &amp; Teachers</p>
+          <!-- MOBILE / TABLET SLIDE-OUT BACKDROP -->
+          <div id="saDrawerBackdrop" class="sa-drawer-backdrop" onclick="App.closeSuperAdminDrawer()"></div>
+
+          <!-- 1. COLLAPSIBLE LEFT SIDEBAR (DESKTOP) / SLIDE-OUT DRAWER (MOBILE) -->
+          <aside id="saSidebar" class="sa-sidebar" aria-label="Super Admin Navigation">
+            <div class="sa-sidebar-head">
+              <div class="sa-sidebar-brand">
+                <div class="sa-sidebar-crest">👑</div>
+                <div class="sa-sidebar-brand-text">
+                  <div class="sa-sidebar-brand-title">State Apex</div>
+                  <div class="sa-sidebar-brand-sub">DIET Gangtok</div>
                 </div>
               </div>
+              <button type="button" class="sa-sidebar-collapse-btn" onclick="App.toggleSuperAdminSidebar()" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+                <span id="saSidebarCollapseIcon">‹</span>
+              </button>
+              <button type="button" class="sa-drawer-close-btn" onclick="App.closeSuperAdminDrawer()" title="Close Menu" aria-label="Close navigation menu">
+                ✕
+              </button>
+            </div>
 
-              <div class="sa-quick-actions">
-                <button class="sa-btn-primary" onclick="App.openDirectTaskModal()">
-                  ➕ Assign Task
+            <nav class="sa-sidebar-nav" role="tablist" aria-label="Super Admin Workspaces">
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Command</div>
+                <button id="sadock-overview" class="sa-nav-btn active" onclick="App.switchSuperAdminSection('overview')" title="Executive Home">
+                  <span class="sa-nav-icon">🏠</span>
+                  <span class="sa-nav-label">Home Overview</span>
                 </button>
-                <button class="sa-btn-ghost" onclick="App.promptBroadcastNotification()" title="Send statewide announcement to all teachers">
-                  📣 Broadcast
-                </button>
-                <button class="sa-btn-ghost" onclick="App.generateNewTrainingQr()" title="Generate training workshop QR code">
-                  📲 Training QR
-                </button>
-                <button class="sa-btn-ghost" onclick="App.downloadScopedCsvReport()" title="Export statewide SCERT CSV report">
-                  📥 Export CSV
-                </button>
-                <button class="sa-btn-ghost" onclick="App.openUserAccessModal()" title="View role access and scope">
-                  🔑 Scope
-                </button>
-              </div>
-            </div>
-
-            <!-- Executive Live KPI Strip (Clickable shortcuts into each workspace) -->
-            <div class="sa-kpi-strip">
-              <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('masters', 'hierarchy')">
-                <div class="sa-kpi-top"><span>Network</span><span>🏛️</span></div>
-                <div class="sa-kpi-num"><span id="superMetricDistricts">6</span> <span style="font-size:13px; font-weight:600; color:#94A3B8;">Dist</span></div>
-                <div class="sa-kpi-sub"><span id="superMetricBlocks">8</span> Blocks • <span id="superMetricSchools">8</span> Schools</div>
-              </button>
-
-              <button type="button" id="superKpiPendingCard" class="sa-kpi-card" onclick="App.switchSuperAdminSection('approvals')">
-                <div class="sa-kpi-top"><span>Approvals</span><span>⏳</span></div>
-                <div id="superKpiPendingTeachers" class="sa-kpi-num" style="color:#FB7185;">0</div>
-                <div class="sa-kpi-sub">Teacher requests pending</div>
-              </button>
-
-              <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('verification')">
-                <div class="sa-kpi-top"><span>Submissions</span><span>📹</span></div>
-                <div id="superKpiSubmissions" class="sa-kpi-num" style="color:#FBBF24;">0</div>
-                <div class="sa-kpi-sub">Classroom videos &amp; tasks</div>
-              </button>
-
-              <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('visits')">
-                <div class="sa-kpi-top"><span>Field Visits</span><span>🏫</span></div>
-                <div id="superKpiVisits" class="sa-kpi-num" style="color:#34D399;">0</div>
-                <div class="sa-kpi-sub">Block inspection reports</div>
-              </button>
-
-              <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('masters', 'cms')">
-                <div class="sa-kpi-top"><span>Phonics CMS</span><span>🎵</span></div>
-                <div id="superMetricPhonemes" class="sa-kpi-num" style="color:#38BDF8;">44</div>
-                <div class="sa-kpi-sub">Dynamic sounds &amp; syllabus</div>
-              </button>
-            </div>
-          </div>
-
-          <!-- 2. STICKY WORKSPACE COMMAND DOCK (ZERO CLUTTER NAVIGATION) -->
-          <div class="sa-dock-wrap">
-            <div class="sa-dock" role="tablist" aria-label="Super Admin Workspaces">
-              <button id="sadock-overview" class="sa-dock-btn active" onclick="App.switchSuperAdminSection('overview')">
-                🏠 Overview
-              </button>
-              <button id="sadock-approvals" class="sa-dock-btn" onclick="App.switchSuperAdminSection('approvals')">
-                ⏳ Approvals <span id="saDockBadgeApprovals" class="sa-dock-badge">0</span>
-              </button>
-              <button id="sadock-verification" class="sa-dock-btn" onclick="App.switchSuperAdminSection('verification')">
-                📹 Reviews <span id="saDockBadgeVerification" class="sa-dock-badge">0</span>
-              </button>
-              <button id="sadock-visits" class="sa-dock-btn" onclick="App.switchSuperAdminSection('visits')">
-                🏫 Visits <span id="saDockBadgeVisits" class="sa-dock-badge">0</span>
-              </button>
-              <button id="sadock-tasks" class="sa-dock-btn" onclick="App.switchSuperAdminSection('tasks')">
-                🎯 Directives <span id="saDockBadgeTasks" class="sa-dock-badge">0</span>
-              </button>
-              <button id="sadock-nominations" class="sa-dock-btn" onclick="App.switchSuperAdminSection('nominations')">
-                🎓 Nominations <span id="saDockBadgeNominations" class="sa-dock-badge">0</span>
-              </button>
-              <button id="sadock-masters" class="sa-dock-btn" onclick="App.switchSuperAdminSection('masters')">
-                ⚙️ Masters &amp; CMS
-              </button>
-            </div>
-          </div>
-
-          <!-- =============================================================== -->
-          <!-- PANE 1: EXECUTIVE OVERVIEW (DEFAULT CLEAN COMMAND HOME)         -->
-          <!-- =============================================================== -->
-          <div id="sa-pane-overview" class="sa-pane active">
-
-            <!-- ========================================================================= -->
-            <!-- MASTER USER (DIET LEVEL): STATE IMPLEMENTATION DASHBOARD (ALL 33 BLOCKS)  -->
-            <!-- ========================================================================= -->
-            <div id="masterStateDashboardCard" class="card" style="margin-bottom:18px; border-left:4px solid #6366F1;">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                <div>
-                  <span style="font-size:11px; font-weight:800; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.6px;">🏛️ MASTER USER – DIET LEVEL • STATEWIDE PROGRESS MONITOR</span>
-                  <h3 style="font-family:'Outfit'; font-size:19px; color:#F8FAFC; margin-top:2px;">Kuzu Phonics – State Implementation Dashboard (All 33 Blocks)</h3>
-                </div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                  <button type="button" onclick="App.export33BlockProgressCsv()" class="task-action-btn-secondary" style="font-size:11.5px;">📥 Export 33-Block Excel/CSV</button>
-                  <button type="button" onclick="App.printStateProgressPdf()" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#7C3AED); font-size:11.5px;">🖨️ Print / Save PDF Report</button>
-                </div>
-              </div>
-
-              <!-- 6 Official Dashboard Filters: DIET, District, Block, School, Grade, Month -->
-              <div style="background:rgba(15,23,42,0.72); border:1px solid rgba(148,163,184,0.2); border-radius:10px; padding:10px 12px; margin-bottom:14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                <select id="sdFilterDiet" onchange="App.onStateDashboardFilterChange('diet')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All DIETs</option></select>
-                <select id="sdFilterDistrict" onchange="App.onStateDashboardFilterChange('district')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 6 Districts</option></select>
-                <select id="sdFilterBlock" onchange="App.onStateDashboardFilterChange('block')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All 33 Blocks</option></select>
-                <select id="sdFilterSchool" onchange="App.onStateDashboardFilterChange('school')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Schools</option></select>
-                <select id="sdFilterGrade" onchange="App.onStateDashboardFilterChange('grade')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Grades</option></select>
-                <select id="sdFilterMonth" onchange="App.onStateDashboardFilterChange('month')" class="form-input" style="height:32px; width:auto; font-size:11.5px; padding:0 8px;"><option value="all">All Months</option></select>
-                <button type="button" onclick="App.resetStateDashboardFilters()" class="task-action-btn-secondary" style="font-size:11px; padding:5px 10px;">Reset</button>
-              </div>
-
-              <!-- 4 Headline State KPIs -->
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:14px;">
-                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(99,102,241,0.35); border-radius:10px; padding:12px;">
-                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Total Blocks</div>
-                  <div id="sdKpiTotalBlocks" style="font-size:24px; font-weight:900; color:#F8FAFC; font-family:'Outfit';">33</div>
-                </div>
-                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(16,185,129,0.35); border-radius:10px; padding:12px;">
-                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Blocks Reporting</div>
-                  <div id="sdKpiBlocksReporting" style="font-size:24px; font-weight:900; color:#34D399; font-family:'Outfit';">0/33</div>
-                </div>
-                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:12px;">
-                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">School Visits Logged</div>
-                  <div id="sdKpiSchoolVisits" style="font-size:24px; font-weight:900; color:#38BDF8; font-family:'Outfit';">0</div>
-                </div>
-                <div style="background:rgba(30,41,59,0.75); border:1px solid rgba(239,68,68,0.35); border-radius:10px; padding:12px;">
-                  <div style="font-size:11px; color:#94A3B8; font-weight:700;">Challenges Requiring Support</div>
-                  <div id="sdKpiChallengesOpen" style="font-size:24px; font-weight:900; color:#FB7185; font-family:'Outfit';">0</div>
-                </div>
-              </div>
-
-              <!-- 5 Monthly Implementation Status Bars + Automatic Pending Reminders -->
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:14px; margin-bottom:16px;">
-                <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:10px; padding:14px;">
-                  <strong style="font-size:12.5px; color:#E0E7FF; display:block; margin-bottom:10px;">📊 Monthly Implementation Status</strong>
-                  <div id="sdMonthlyBarsContainer"></div>
-                </div>
-                <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:10px; padding:14px;">
-                  <strong style="font-size:12.5px; color:#FDE68A; display:block; margin-bottom:10px;">⏰ Automatic Pending Reminders</strong>
-                  <div id="sdPendingReminders" style="display:flex; flex-direction:column; gap:8px;"></div>
-                </div>
-              </div>
-
-              <!-- 33-Block Consolidated Monitoring Table -->
-              <div style="margin-bottom:16px;">
-                <strong style="font-size:12.5px; color:#C7D2FE; display:block; margin-bottom:8px;">🗺️ Block-Wise Implementation Matrix (All 33 Sikkim Blocks)</strong>
-                <div style="overflow-x:auto; max-height:290px; overflow-y:auto; border:1px solid rgba(148,163,184,0.2); border-radius:10px;">
-                  <table style="width:100%; border-collapse:collapse; font-size:11.5px;">
-                    <thead style="background:#0F172A; position:sticky; top:0; z-index:2; color:#94A3B8;">
-                      <tr>
-                        <th style="padding:8px; text-align:left;">Block</th>
-                        <th style="padding:8px; text-align:left;">District</th>
-                        <th style="padding:8px; text-align:left;">DIET</th>
-                        <th style="padding:8px; text-align:center;">Visits</th>
-                        <th style="padding:8px; text-align:center;">Head Obs.</th>
-                        <th style="padding:8px; text-align:center;">Discussions</th>
-                        <th style="padding:8px; text-align:center;">Monthly Report</th>
-                        <th style="padding:8px; text-align:center;">Open Challenges</th>
-                        <th style="padding:8px; text-align:center;">Status</th>
-                      </tr>
-                    </thead>
-                    <tbody id="sdBlocksSummaryBody"></tbody>
-                  </table>
-                </div>
-              </div>
-
-              <!-- Statewide Challenges & Academic Support Desk + Block/School Consolidated Reviews -->
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px;">
-                <div>
-                  <strong style="font-size:12.5px; color:#FCA5A5; display:block; margin-bottom:8px;">🤝 Challenges &amp; Academic Handholding Desk</strong>
-                  <div id="sdChallengesList"></div>
-                </div>
-                <div>
-                  <strong style="font-size:12.5px; color:#6EE7B7; display:block; margin-bottom:8px;">📑 Consolidated Block &amp; School Head Reports</strong>
-                  <div id="sdSchoolAndBlockReportsList"></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Priority Action Pulse ("What Needs Your Attention Right Now") -->
-            <div class="sa-priority-banner">
-              <div class="sa-priority-header">
-                <h3>⚡ Priority Queue — Needs Attention</h3>
-                <span style="font-size:11px; color:#94A3B8;">Click any item to open its focused workspace</span>
-              </div>
-              <div id="saPriorityList" class="sa-priority-list">
-                <!-- Populated dynamically via App.renderSuperAdminPriorityQueue() -->
-              </div>
-            </div>
-
-            <!-- 6 Clean Executive Module Cards (3x2 Balanced Grid) -->
-            <div class="sa-hub-grid">
-              <!-- Card 1: Teacher Approvals & Training Reg -->
-              <div class="sa-hub-card accent-rose" onclick="App.switchSuperAdminSection('approvals')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(244,63,94,0.16); color:#FB7185;">👥</div>
-                    <span id="superCartApprovalsPill" class="module-cart-status-pill status-pending">Review Queue</span>
-                  </div>
-                  <div class="sa-hub-title">Teacher Approvals &amp; Roster</div>
-                  <div class="sa-hub-desc">Approve self-registered teachers or onboard educators directly at DIET training centers.</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartApprovalsCount" class="sa-hub-stat">0 Pending Requests</span>
-                  <span class="sa-hub-cta">Open →</span>
-                </div>
-              </div>
-
-              <!-- Card 2: Classroom Activity Verification -->
-              <div class="sa-hub-card accent-amber" onclick="App.switchSuperAdminSection('verification')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(245,158,11,0.16); color:#FBBF24;">📹</div>
-                    <span class="module-cart-status-pill status-active">View &amp; Verify</span>
-                  </div>
-                  <div class="sa-hub-title">Activity Verification</div>
-                  <div class="sa-hub-desc">Inspect teacher classroom videos by District, Block &amp; School, then accept or return with feedback.</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartSubmissionsCount" class="sa-hub-stat">Submissions Live</span>
-                  <span class="sa-hub-cta">Review →</span>
-                </div>
-              </div>
-
-              <!-- Card 3: Block School Visits & Photos -->
-              <div class="sa-hub-card accent-emerald" onclick="App.switchSuperAdminSection('visits')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(16,185,129,0.16); color:#34D399;">🏫</div>
-                    <span class="module-cart-status-pill status-active">Inspections</span>
-                  </div>
-                  <div class="sa-hub-title">Block School Visits</div>
-                  <div class="sa-hub-desc">Monitor district &amp; block officer school inspections, compliance findings, and field photos.</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartVisitsCount" class="sa-hub-stat">Field Visits Live</span>
-                  <span class="sa-hub-cta">Inspect →</span>
-                </div>
-              </div>
-
-              <!-- Card 4: Direct Task Allocation & Directives -->
-              <div class="sa-hub-card accent-cyan" onclick="App.switchSuperAdminSection('tasks')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(6,182,212,0.16); color:#38BDF8;">🎯</div>
-                    <span class="module-cart-status-pill status-active">Direct Dispatch</span>
-                  </div>
-                  <div class="sa-hub-title">Task Allocation &amp; Directives</div>
-                  <div class="sa-hub-desc">Push weekly phonics tasks &amp; reference videos by standard (Nursery, LKG, UKG, Class I).</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartTasksCount" class="sa-hub-stat">Active Directives</span>
-                  <span class="sa-hub-cta">Manage →</span>
-                </div>
-              </div>
-
-              <!-- Card 5: School Training Nominations -->
-              <div class="sa-hub-card accent-indigo" onclick="App.switchSuperAdminSection('nominations')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(99,102,241,0.16); color:#A5B4FC;">🎓</div>
-                    <span class="module-cart-status-pill status-active">Deputations</span>
-                  </div>
-                  <div class="sa-hub-title">Training Nominations</div>
-                  <div class="sa-hub-desc">Track teachers nominated by School Heads per standard to attend DIET Gangtok workshops.</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartNominationsCount" class="sa-hub-stat">Nominations Live</span>
-                  <span class="sa-hub-cta">Track →</span>
-                </div>
-              </div>
-
-              <!-- Card 6: System Masters, Hierarchy & CMS -->
-              <div class="sa-hub-card accent-violet" onclick="App.switchSuperAdminSection('masters')">
-                <div>
-                  <div class="sa-hub-top">
-                    <div class="sa-hub-icon" style="background:rgba(139,92,246,0.16); color:#C084FC;">⚙️</div>
-                    <span class="module-cart-status-pill status-active">Master Engine</span>
-                  </div>
-                  <div class="sa-hub-title">Masters, Hierarchy &amp; CMS</div>
-                  <div class="sa-hub-desc">Configure Users, Districts, Blocks, Schools, Classes, 44 Phonemes &amp; Kids Landing content.</div>
-                </div>
-                <div class="sa-hub-footer">
-                  <span id="superCartDistCount" class="sa-hub-stat">6 Districts • 8 Blocks</span>
-                  <span class="sa-hub-cta">Configure →</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Statewide 6-District Snapshot Strip -->
-            <div class="sa-district-snapshot-card">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div>
-                  <h3 style="font-family:'Outfit'; font-size:15px; color:#F8FAFC;">🗺️ Sikkim Statewide Hierarchy Snapshot</h3>
-                  <p style="font-size:11.5px; color:#94A3B8; margin-top:2px;">Click any district to jump straight into its Blocks, Schools &amp; Teachers explorer.</p>
-                </div>
-                <button class="sa-btn-ghost" onclick="App.switchSuperAdminSection('masters', 'hierarchy')">
-                  Explore Full Tree →
+                <button id="sadock-monitoring" class="sa-nav-btn" onclick="App.switchSuperAdminSection('monitoring')" title="State Implementation Monitor (33 Blocks)">
+                  <span class="sa-nav-icon">📊</span>
+                  <span class="sa-nav-label">State Monitor</span>
+                  <span id="saDockBadgeChallenges" class="sa-dock-badge" title="Open field challenges">0</span>
                 </button>
               </div>
-              <div id="saDistrictSnapshotGrid" class="sa-district-pills-grid">
-                <!-- Populated dynamically via JS -->
+
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Operations</div>
+                <button id="sadock-approvals" class="sa-nav-btn" onclick="App.switchSuperAdminSection('approvals')" title="Teacher Approvals &amp; Roster">
+                  <span class="sa-nav-icon">⏳</span>
+                  <span class="sa-nav-label">Approvals</span>
+                  <span id="saDockBadgeApprovals" class="sa-dock-badge">0</span>
+                </button>
+                <button id="sadock-verification" class="sa-nav-btn" onclick="App.switchSuperAdminSection('verification')" title="Classroom Video Reviews">
+                  <span class="sa-nav-icon">📹</span>
+                  <span class="sa-nav-label">Activity Reviews</span>
+                  <span id="saDockBadgeVerification" class="sa-dock-badge">0</span>
+                </button>
+                <button id="sadock-visits" class="sa-nav-btn" onclick="App.switchSuperAdminSection('visits')" title="Block School Visits">
+                  <span class="sa-nav-icon">🏫</span>
+                  <span class="sa-nav-label">Field Visits</span>
+                  <span id="saDockBadgeVisits" class="sa-dock-badge">0</span>
+                </button>
+                <button id="sadock-tasks" class="sa-nav-btn" onclick="App.switchSuperAdminSection('tasks')" title="Direct Task Allocation &amp; Directives">
+                  <span class="sa-nav-icon">🎯</span>
+                  <span class="sa-nav-label">Directives</span>
+                  <span id="saDockBadgeTasks" class="sa-dock-badge">0</span>
+                </button>
+                <button id="sadock-nominations" class="sa-nav-btn" onclick="App.switchSuperAdminSection('nominations')" title="School Training Nominations">
+                  <span class="sa-nav-icon">🎓</span>
+                  <span class="sa-nav-label">Nominations</span>
+                  <span id="saDockBadgeNominations" class="sa-dock-badge">0</span>
+                </button>
+              </div>
+
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Governance</div>
+                <button id="sadock-masters" class="sa-nav-btn" onclick="App.switchSuperAdminSection('masters')" title="Masters, Hierarchy &amp; CMS">
+                  <span class="sa-nav-icon">⚙️</span>
+                  <span class="sa-nav-label">Masters &amp; CMS</span>
+                </button>
+              </div>
+            </nav>
+
+            <div class="sa-sidebar-footer">
+              <div class="sa-nav-group-label" style="margin-bottom:6px;">Quick Tools</div>
+              <div class="sa-sidebar-tools">
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeSuperAdminDrawer(); App.promptBroadcastNotification();" title="Broadcast announcement">
+                  <span>📣</span><span class="sa-nav-label">Broadcast</span>
+                </button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeSuperAdminDrawer(); App.generateNewTrainingQr();" title="Generate training workshop QR">
+                  <span>📲</span><span class="sa-nav-label">Training QR</span>
+                </button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeSuperAdminDrawer(); App.downloadScopedCsvReport();" title="Export statewide SCERT CSV">
+                  <span>📥</span><span class="sa-nav-label">Export CSV</span>
+                </button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeSuperAdminDrawer(); App.openUserAccessModal();" title="View role access scope">
+                  <span>🔑</span><span class="sa-nav-label">Role Scope</span>
+                </button>
               </div>
             </div>
-          </div>
+          </aside>
+
+          <!-- 2. MAIN FOCUSED WORKSPACE COLUMN -->
+          <div class="sa-main">
+
+            <!-- SLIM STICKY WORKSPACE TOPBAR -->
+            <div class="sa-topbar">
+              <div class="sa-topbar-left">
+                <button type="button" class="sa-mobile-menu-btn" onclick="App.openSuperAdminDrawer()" aria-label="Open navigation menu">
+                  <span>☰</span>
+                  <span class="sa-mobile-menu-label">Menu</span>
+                </button>
+                <div class="sa-breadcrumb">
+                  <span class="sa-breadcrumb-root" onclick="App.switchSuperAdminSection('overview')">Super Admin</span>
+                  <span class="sa-breadcrumb-sep">/</span>
+                  <span id="saActiveSectionTitle" class="sa-breadcrumb-current">Home Overview</span>
+                </div>
+              </div>
+
+              <div class="sa-topbar-right">
+                <button type="button" class="sa-btn-primary sa-topbar-cta" onclick="App.openDirectTaskModal()">
+                  ➕ <span>Assign Task</span>
+                </button>
+                <div class="sa-actions-dropdown-wrap">
+                  <button type="button" id="saActionsMenuBtn" class="sa-btn-ghost" onclick="App.toggleSuperAdminActionsMenu(event)" aria-expanded="false" aria-haspopup="true">
+                    ⚡ Actions ▾
+                  </button>
+                  <div id="saActionsMenu" class="sa-actions-menu" role="menu">
+                    <button type="button" class="sa-actions-menu-item" onclick="App.closeSuperAdminActionsMenu(); App.promptBroadcastNotification();">
+                      <span>📣</span> Broadcast Announcement
+                    </button>
+                    <button type="button" class="sa-actions-menu-item" onclick="App.closeSuperAdminActionsMenu(); App.generateNewTrainingQr();">
+                      <span>📲</span> Generate Training QR
+                    </button>
+                    <button type="button" class="sa-actions-menu-item" onclick="App.closeSuperAdminActionsMenu(); App.downloadScopedCsvReport();">
+                      <span>📥</span> Export Statewide CSV
+                    </button>
+                    <button type="button" class="sa-actions-menu-item" onclick="App.closeSuperAdminActionsMenu(); App.openUserAccessModal();">
+                      <span>🔑</span> Role Access &amp; Scope
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-command-shell">
+
+              <!-- =============================================================== -->
+              <!-- PANE 1: CLEAN EXECUTIVE HOME (ZERO CLUTTER LANDING VIEW)        -->
+              <!-- =============================================================== -->
+              <div id="sa-pane-overview" class="sa-pane active">
+
+                <!-- Compact Executive Welcome & Live KPI Strip (Shown ONLY on Home) -->
+                <div class="sa-hero sa-hero-compact">
+                  <div class="sa-hero-top">
+                    <div class="sa-identity">
+                      <div class="sa-crest">👑</div>
+                      <div>
+                        <div class="sa-eyebrow-row">
+                          <span class="sa-live-pill">
+                            <span class="sa-live-dot"></span>
+                            <span id="superTaskStatusSummary">State Apex Online</span>
+                          </span>
+                          <span class="sa-role-chip">DIET Gangtok • Statewide Control</span>
+                        </div>
+                        <h2 id="superAdminPersonName" class="sa-title">Dr. P. Sharma (Academic Apex)</h2>
+                        <p class="sa-subtitle">Select any workspace below or from the sidebar to open only what you need.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Unified Live KPI Strip (Clickable shortcuts into each workspace) -->
+                  <div class="sa-kpi-strip">
+                    <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('masters', 'hierarchy')">
+                      <div class="sa-kpi-top"><span>Network</span><span>🏛️</span></div>
+                      <div class="sa-kpi-num"><span id="superMetricDistricts">6</span> <span style="font-size:13px; font-weight:600; color:#94A3B8;">Dist</span></div>
+                      <div class="sa-kpi-sub"><span id="superMetricBlocks">33</span> Blocks • <span id="superMetricSchools">34</span> Schools</div>
+                    </button>
+
+                    <button type="button" id="superKpiPendingCard" class="sa-kpi-card" onclick="App.switchSuperAdminSection('approvals')">
+                      <div class="sa-kpi-top"><span>Approvals</span><span>⏳</span></div>
+                      <div id="superKpiPendingTeachers" class="sa-kpi-num" style="color:#FB7185;">0</div>
+                      <div class="sa-kpi-sub">Teacher requests pending</div>
+                    </button>
+
+                    <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('verification')">
+                      <div class="sa-kpi-top"><span>Submissions</span><span>📹</span></div>
+                      <div id="superKpiSubmissions" class="sa-kpi-num" style="color:#FBBF24;">0</div>
+                      <div class="sa-kpi-sub">Classroom videos &amp; tasks</div>
+                    </button>
+
+                    <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('visits')">
+                      <div class="sa-kpi-top"><span>Field Visits</span><span>🏫</span></div>
+                      <div id="superKpiVisits" class="sa-kpi-num" style="color:#34D399;">0</div>
+                      <div class="sa-kpi-sub">Block inspection reports</div>
+                    </button>
+
+                    <button type="button" class="sa-kpi-card" onclick="App.switchSuperAdminSection('masters', 'cms')">
+                      <div class="sa-kpi-top"><span>Phonics CMS</span><span>🎵</span></div>
+                      <div id="superMetricPhonemes" class="sa-kpi-num" style="color:#38BDF8;">44</div>
+                      <div class="sa-kpi-sub">Dynamic sounds &amp; syllabus</div>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Priority Action Pulse ("What Needs Your Attention Right Now") -->
+                <div class="sa-priority-banner">
+                  <div class="sa-priority-header">
+                    <h3>⚡ Priority Queue — Needs Attention</h3>
+                    <span style="font-size:11px; color:#94A3B8;">Click any item to open its focused workspace</span>
+                  </div>
+                  <div id="saPriorityList" class="sa-priority-list">
+                    <!-- Populated dynamically via App.renderSuperAdminPriorityQueue() -->
+                  </div>
+                </div>
+
+                <!-- Clean On-Demand Workspace Launcher Grid -->
+                <div class="sa-section-heading">
+                  <h3>🧭 Workspaces — Open On Demand</h3>
+                  <span>Only the section you choose loads in focus</span>
+                </div>
+
+                <div class="sa-hub-grid">
+                  <!-- Featured Card: State Implementation Dashboard (All 33 Blocks) -->
+                  <div class="sa-hub-card sa-hub-card-featured accent-indigo" onclick="App.switchSuperAdminSection('monitoring')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(99,102,241,0.2); color:#A5B4FC;">📊</div>
+                        <span id="superCartMonitoringPill" class="module-cart-status-pill status-active">33 Blocks Live</span>
+                      </div>
+                      <div class="sa-hub-title">State Implementation Monitor (All 33 Blocks)</div>
+                      <div class="sa-hub-desc">6-level DIET/District/Block/School filters, monthly progress bars, 33-block matrix, challenges desk &amp; consolidated reports.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartMonitoringCount" class="sa-hub-stat">33 Blocks • Monitoring Live</span>
+                      <span class="sa-hub-cta">Open Monitor →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 1: Teacher Approvals & Training Reg -->
+                  <div class="sa-hub-card accent-rose" onclick="App.switchSuperAdminSection('approvals')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(244,63,94,0.16); color:#FB7185;">👥</div>
+                        <span id="superCartApprovalsPill" class="module-cart-status-pill status-pending">Review Queue</span>
+                      </div>
+                      <div class="sa-hub-title">Teacher Approvals &amp; Roster</div>
+                      <div class="sa-hub-desc">Approve self-registered teachers or onboard educators directly at DIET training centers.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartApprovalsCount" class="sa-hub-stat">0 Pending Requests</span>
+                      <span class="sa-hub-cta">Open →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 2: Classroom Activity Verification -->
+                  <div class="sa-hub-card accent-amber" onclick="App.switchSuperAdminSection('verification')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(245,158,11,0.16); color:#FBBF24;">📹</div>
+                        <span class="module-cart-status-pill status-active">View &amp; Verify</span>
+                      </div>
+                      <div class="sa-hub-title">Activity Verification</div>
+                      <div class="sa-hub-desc">Inspect teacher classroom videos by District, Block &amp; School, then accept or return with feedback.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartSubmissionsCount" class="sa-hub-stat">Submissions Live</span>
+                      <span class="sa-hub-cta">Review →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 3: Block School Visits & Photos -->
+                  <div class="sa-hub-card accent-emerald" onclick="App.switchSuperAdminSection('visits')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(16,185,129,0.16); color:#34D399;">🏫</div>
+                        <span class="module-cart-status-pill status-active">Inspections</span>
+                      </div>
+                      <div class="sa-hub-title">Block School Visits</div>
+                      <div class="sa-hub-desc">Monitor district &amp; block officer school inspections, compliance findings, and field photos.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartVisitsCount" class="sa-hub-stat">Field Visits Live</span>
+                      <span class="sa-hub-cta">Inspect →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 4: Direct Task Allocation & Directives -->
+                  <div class="sa-hub-card accent-cyan" onclick="App.switchSuperAdminSection('tasks')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(6,182,212,0.16); color:#38BDF8;">🎯</div>
+                        <span class="module-cart-status-pill status-active">Direct Dispatch</span>
+                      </div>
+                      <div class="sa-hub-title">Task Allocation &amp; Directives</div>
+                      <div class="sa-hub-desc">Push weekly phonics tasks &amp; reference videos by standard (Nursery, LKG, UKG, Class I).</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartTasksCount" class="sa-hub-stat">Active Directives</span>
+                      <span class="sa-hub-cta">Manage →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 5: School Training Nominations -->
+                  <div class="sa-hub-card accent-indigo" onclick="App.switchSuperAdminSection('nominations')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(99,102,241,0.16); color:#A5B4FC;">🎓</div>
+                        <span class="module-cart-status-pill status-active">Deputations</span>
+                      </div>
+                      <div class="sa-hub-title">Training Nominations</div>
+                      <div class="sa-hub-desc">Track teachers nominated by School Heads per standard to attend DIET Gangtok workshops.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartNominationsCount" class="sa-hub-stat">Nominations Live</span>
+                      <span class="sa-hub-cta">Track →</span>
+                    </div>
+                  </div>
+
+                  <!-- Card 6: System Masters, Hierarchy & CMS -->
+                  <div class="sa-hub-card accent-violet" onclick="App.switchSuperAdminSection('masters')">
+                    <div>
+                      <div class="sa-hub-top">
+                        <div class="sa-hub-icon" style="background:rgba(139,92,246,0.16); color:#C084FC;">⚙️</div>
+                        <span class="module-cart-status-pill status-active">Master Engine</span>
+                      </div>
+                      <div class="sa-hub-title">Masters, Hierarchy &amp; CMS</div>
+                      <div class="sa-hub-desc">Configure Users, Districts, Blocks, Schools, Classes, 44 Phonemes &amp; Kids Landing content.</div>
+                    </div>
+                    <div class="sa-hub-footer">
+                      <span id="superCartDistCount" class="sa-hub-stat">6 Districts • 33 Blocks</span>
+                      <span class="sa-hub-cta">Configure →</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Collapsible 6-District Quick Jump Strip -->
+                <details class="sa-district-snapshot-card sa-collapsible-card">
+                  <summary class="sa-collapsible-summary">
+                    <div>
+                      <h3 style="font-family:'Outfit'; font-size:14.5px; color:#F8FAFC; margin:0;">🗺️ Sikkim 6-District Quick Jump</h3>
+                      <p style="font-size:11.5px; color:#94A3B8; margin-top:2px;">Expand to jump directly into any district's Blocks, Schools &amp; Teachers tree.</p>
+                    </div>
+                    <span class="sa-collapse-chevron">Show Districts ▾</span>
+                  </summary>
+                  <div style="margin-top:12px;">
+                    <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+                      <button class="sa-btn-ghost" onclick="App.switchSuperAdminSection('masters', 'hierarchy')">
+                        Explore Full Tree →
+                      </button>
+                    </div>
+                    <div id="saDistrictSnapshotGrid" class="sa-district-pills-grid">
+                      <!-- Populated dynamically via JS -->
+                    </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- =============================================================== -->
+              <!-- PANE 2: STATE IMPLEMENTATION MONITOR (ALL 33 BLOCKS — SUB-TABBED) -->
+              <!-- =============================================================== -->
+              <div id="sa-pane-monitoring" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchSuperAdminSection('overview')">← Home</button>
+                    <div>
+                      <div class="sa-pane-title">📊 State Implementation Monitor (All 33 Blocks)</div>
+                      <div class="sa-pane-subtitle">DIET Gangtok Statewide Progress • Filter by DIET, District, Block, School, Grade &amp; Month</div>
+                    </div>
+                  </div>
+                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" onclick="App.export33BlockProgressCsv()" class="sa-btn-ghost">📥 Export 33-Block CSV</button>
+                    <button type="button" onclick="App.printStateProgressPdf()" class="sa-btn-primary">🖨️ Print / Save PDF</button>
+                  </div>
+                </div>
+
+                <div id="masterStateDashboardCard" class="sa-surface-card" style="border-left:3px solid #6366F1;">
+                  <!-- Collapsible 6 Official Dashboard Filters -->
+                  <div class="sa-filter-bar-head">
+                    <button type="button" id="sdFilterToggleBtn" class="sa-btn-ghost sa-filter-toggle-btn" onclick="App.toggleStateDashboardFilters()">
+                      🔍 Filters <span id="sdActiveFilterCount" class="sa-dock-badge" style="margin-left:4px;">All</span>
+                    </button>
+                    <button type="button" onclick="App.resetStateDashboardFilters()" class="sa-btn-ghost" style="padding:6px 11px; font-size:11px;">
+                      ↺ Reset Filters
+                    </button>
+                  </div>
+
+                  <div id="sdFiltersPanel" class="sa-state-filters-grid">
+                    <select id="sdFilterDiet" onchange="App.onStateDashboardFilterChange('diet')" class="form-input sa-filter-select"><option value="all">All DIETs</option></select>
+                    <select id="sdFilterDistrict" onchange="App.onStateDashboardFilterChange('district')" class="form-input sa-filter-select"><option value="all">All 6 Districts</option></select>
+                    <select id="sdFilterBlock" onchange="App.onStateDashboardFilterChange('block')" class="form-input sa-filter-select"><option value="all">All 33 Blocks</option></select>
+                    <select id="sdFilterSchool" onchange="App.onStateDashboardFilterChange('school')" class="form-input sa-filter-select"><option value="all">All Schools</option></select>
+                    <select id="sdFilterGrade" onchange="App.onStateDashboardFilterChange('grade')" class="form-input sa-filter-select"><option value="all">All Grades</option></select>
+                    <select id="sdFilterMonth" onchange="App.onStateDashboardFilterChange('month')" class="form-input sa-filter-select"><option value="all">All Months</option></select>
+                  </div>
+
+                  <!-- 4 Headline State KPIs (Clickable to focus sub-tabs) -->
+                  <div class="sa-mon-kpi-grid">
+                    <button type="button" class="sa-mon-kpi-card" style="border-color:rgba(99,102,241,0.35);" onclick="App.switchMonitoringSubTab('blocks')">
+                      <div class="sa-mon-kpi-label">Total Blocks</div>
+                      <div id="sdKpiTotalBlocks" class="sa-mon-kpi-val" style="color:#F8FAFC;">33</div>
+                    </button>
+                    <button type="button" class="sa-mon-kpi-card" style="border-color:rgba(16,185,129,0.35);" onclick="App.switchMonitoringSubTab('progress')">
+                      <div class="sa-mon-kpi-label">Blocks Reporting</div>
+                      <div id="sdKpiBlocksReporting" class="sa-mon-kpi-val" style="color:#34D399;">0/33</div>
+                    </button>
+                    <button type="button" class="sa-mon-kpi-card" style="border-color:rgba(56,189,248,0.35);" onclick="App.switchMonitoringSubTab('reports')">
+                      <div class="sa-mon-kpi-label">School Visits Logged</div>
+                      <div id="sdKpiSchoolVisits" class="sa-mon-kpi-val" style="color:#38BDF8;">0</div>
+                    </button>
+                    <button type="button" class="sa-mon-kpi-card" style="border-color:rgba(239,68,68,0.35);" onclick="App.switchMonitoringSubTab('challenges')">
+                      <div class="sa-mon-kpi-label">Challenges Requiring Support</div>
+                      <div id="sdKpiChallengesOpen" class="sa-mon-kpi-val" style="color:#FB7185;">0</div>
+                    </button>
+                  </div>
+
+                  <!-- 4 Focused Sub-Tabs so the user views ONLY one heavy section at a time -->
+                  <div class="sa-subtabs sa-mon-subtabs" role="tablist" aria-label="State Monitor Subsections">
+                    <button type="button" id="saMonTab-progress" class="sa-subtab-btn active" onclick="App.switchMonitoringSubTab('progress')">
+                      📈 Progress &amp; Reminders
+                    </button>
+                    <button type="button" id="saMonTab-blocks" class="sa-subtab-btn" onclick="App.switchMonitoringSubTab('blocks')">
+                      🗺️ 33-Block Matrix
+                    </button>
+                    <button type="button" id="saMonTab-challenges" class="sa-subtab-btn" onclick="App.switchMonitoringSubTab('challenges')">
+                      🤝 Challenges Desk <span id="saMonChallengesBadge" class="sa-dock-badge" style="margin-left:4px;">0</span>
+                    </button>
+                    <button type="button" id="saMonTab-reports" class="sa-subtab-btn" onclick="App.switchMonitoringSubTab('reports')">
+                      📑 Block &amp; School Reports
+                    </button>
+                  </div>
+
+                  <!-- Sub-Tab 1: Monthly Progress Bars + Automatic Pending Reminders -->
+                  <div id="saMonPanel-progress" class="sa-mon-panel active">
+                    <div class="sa-mon-two-col">
+                      <div class="sa-mon-inner-card">
+                        <strong style="font-size:13px; color:#E0E7FF; display:block; margin-bottom:12px;">📊 Monthly Implementation Status</strong>
+                        <div id="sdMonthlyBarsContainer"></div>
+                      </div>
+                      <div class="sa-mon-inner-card">
+                        <strong style="font-size:13px; color:#FDE68A; display:block; margin-bottom:12px;">⏰ Automatic Pending Reminders</strong>
+                        <div id="sdPendingReminders" style="display:flex; flex-direction:column; gap:8px;"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Sub-Tab 2: 33-Block Consolidated Monitoring Matrix -->
+                  <div id="saMonPanel-blocks" class="sa-mon-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                      <strong style="font-size:13px; color:#C7D2FE;">🗺️ Block-Wise Implementation Matrix (All 33 Sikkim Blocks)</strong>
+                      <span style="font-size:11px; color:#94A3B8;">Scroll horizontally on smaller screens</span>
+                    </div>
+                    <div class="sa-table-scroll-wrap">
+                      <table class="sa-data-table">
+                        <thead>
+                          <tr>
+                            <th style="text-align:left;">Block</th>
+                            <th style="text-align:left;">District</th>
+                            <th style="text-align:left;">DIET</th>
+                            <th style="text-align:center;">Visits</th>
+                            <th style="text-align:center;">Head Obs.</th>
+                            <th style="text-align:center;">Discussions</th>
+                            <th style="text-align:center;">Monthly Report</th>
+                            <th style="text-align:center;">Open Challenges</th>
+                            <th style="text-align:center;">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody id="sdBlocksSummaryBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Sub-Tab 3: Statewide Challenges & Academic Support Desk -->
+                  <div id="saMonPanel-challenges" class="sa-mon-panel">
+                    <strong style="font-size:13px; color:#FCA5A5; display:block; margin-bottom:10px;">🤝 Challenges &amp; Academic Handholding Desk</strong>
+                    <div id="sdChallengesList"></div>
+                  </div>
+
+                  <!-- Sub-Tab 4: Consolidated Block & School Head Reports -->
+                  <div id="saMonPanel-reports" class="sa-mon-panel">
+                    <strong style="font-size:13px; color:#6EE7B7; display:block; margin-bottom:10px;">📑 Consolidated Block &amp; School Head Reports</strong>
+                    <div id="sdSchoolAndBlockReportsList"></div>
+                  </div>
+                </div>
+              </div>
 
           <!-- =============================================================== -->
           <!-- PANE 2: TEACHER APPROVALS & TRAINING CENTER REGISTRATION        -->
@@ -2984,7 +3136,9 @@
             </div>
           </div>
 
-        </div>
+            </div> <!-- /.sa-command-shell -->
+          </div> <!-- /.sa-main -->
+        </div> <!-- /.sa-workspace-layout -->
       </section>
 
       <!-- ========================================================= -->
@@ -3407,7 +3561,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <div>
             <span style="font-size:10px; font-weight:900; color:#A5B4FC; text-transform:uppercase; letter-spacing:0.6px;">👑 DIET GANGTOK MASTER CURRICULUM COMMAND</span>
-            <h3 style="font-family:'Outfit'; font-size:17.5px; color:#F8FAFC;">Assign Complete Teaching Directive & Reference Videos</h3>
+            <h3 id="directTaskModalTitle" style="font-family:'Outfit'; font-size:17.5px; color:#F8FAFC;">Assign Complete Teaching Directive &amp; Reference Videos</h3>
           </div>
           <button onclick="App.closeDirectTaskModal()" style="background:none; border:none; color:var(--text-muted); font-size:22px; cursor:pointer;">✕</button>
         </div>
@@ -3549,8 +3703,8 @@
           </div>
         </div>
 
-        <button class="btn-primary" onclick="App.submitDirectTaskAssignment()" style="background:linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); font-size:13.5px; padding:12px;">
-          🚀 Dispatch Complete Teaching Directive & Videos to Teachers
+        <button id="directTaskSubmitBtn" class="btn-primary" onclick="App.submitDirectTaskAssignment()" style="background:linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); font-size:13.5px; padding:12px;">
+          🚀 Dispatch Complete Teaching Directive &amp; Videos to Teachers
         </button>
       </div>
     </div>
@@ -4131,9 +4285,9 @@
   </div>
 
   <script src="js/offlineStore.js?v=12.1"></script>
-  <script src="js/api.js?v=12.1"></script>
-  <script src="js/app.js?v=12.1"></script>
-  <script src="js/monitoringUI.js?v=12.1"></script>
+  <script src="js/api.js?v=12.2"></script>
+  <script src="js/app.js?v=12.3"></script>
+  <script src="js/monitoringUI.js?v=12.2"></script>
     <!-- PHOTO PREVIEW LIGHTBOX MODAL -->
     <div id="photoPreviewModal" class="modal-overlay">
       <div class="modal-content" style="max-width:680px; padding:16px;">
