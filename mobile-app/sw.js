@@ -4,7 +4,7 @@
 // Network-First with Offline Cache Fallback (Never serves stale UI when online)
 // ==============================================================================
 
-const CACHE_NAME = 'kuzu-phonics-diet-v13.4';
+const CACHE_NAME = 'kuzu-phonics-diet-v13.5';
 const CORE_ASSETS = [
   './',
   './index.html',

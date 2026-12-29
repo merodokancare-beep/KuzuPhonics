@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kuzu Phonics">
   <link rel="apple-touch-icon" href="assets/kuzu_mascot.jpg">
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="css/styles.css?v=9.5">
+  <link rel="stylesheet" href="css/styles.css?v=9.6">
   <link rel="icon" type="image/jpeg" href="assets/kuzu_mascot.jpg">
 </head>
 <body>
@@ -599,8 +599,105 @@
       <!-- DASHBOARD 1: TEACHER DASHBOARD (MOD-01, MOD-02, MOD-03)   -->
       <!-- ========================================================= -->
       <section id="dashboard-teacher" class="view-section">
+        <div id="teacherWorkspaceLayout" class="sa-workspace-layout role-ws-teacher">
+          <div id="teacherDrawerBackdrop" class="sa-drawer-backdrop" onclick="App.closeRoleDrawer('teacher')"></div>
+          <aside id="teacherSidebar" class="sa-sidebar" aria-label="Teacher Studio Navigation">
+            <div class="sa-sidebar-head">
+              <div class="sa-sidebar-brand">
+                <div class="sa-sidebar-crest">👩‍🏫</div>
+                <div class="sa-sidebar-brand-text">
+                  <div class="sa-sidebar-brand-title">Teacher Studio</div>
+                  <div class="sa-sidebar-brand-sub">Classroom Portal</div>
+                </div>
+              </div>
+              <button type="button" class="sa-sidebar-collapse-btn" onclick="App.toggleRoleSidebar('teacher')" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+                <span id="teacherSidebarCollapseIcon">‹</span>
+              </button>
+              <button type="button" class="sa-drawer-close-btn" onclick="App.closeRoleDrawer('teacher')" title="Close Menu" aria-label="Close navigation menu">✕</button>
+            </div>
+            <nav class="sa-sidebar-nav" role="tablist" aria-label="Teacher Studio Workspaces">
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Workspace</div>
+                <button id="teacherdock-overview" class="sa-nav-btn active" onclick="App.switchRoleSection('teacher', 'overview')" title="Home Overview">
+                  <span class="sa-nav-icon">🏠</span>
+                  <span class="sa-nav-label">Home Overview</span>
+                </button>
+                <button id="teacherdock-tasks" class="sa-nav-btn" onclick="App.switchRoleSection('teacher', 'tasks')" title="Assigned Tasks">
+                  <span class="sa-nav-icon">🎯</span>
+                  <span class="sa-nav-label">Assigned Tasks</span>
+                </button>
+                <button id="teacherdock-calendar" class="sa-nav-btn" onclick="App.switchRoleSection('teacher', 'calendar')" title="Weekly Calendar">
+                  <span class="sa-nav-icon">📅</span>
+                  <span class="sa-nav-label">Weekly Calendar</span>
+                </button>
+                <button id="teacherdock-phonemes" class="sa-nav-btn" onclick="App.switchRoleSection('teacher', 'phonemes')" title="44 Phonemes & Song">
+                  <span class="sa-nav-icon">🔊</span>
+                  <span class="sa-nav-label">44 Phonemes & Song</span>
+                </button>
+              </div>
+            </nav>
+            <div class="sa-sidebar-footer">
+              <div class="sa-nav-group-label" style="margin-bottom:6px;">Quick Tools</div>
+              <div class="sa-sidebar-tools">
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('teacher'); App.openCurrentGradeCalendarGuide();" title="View 2027 Calendar &amp; Guide"><span>📖</span><span class="sa-nav-label">2027 Guide</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('teacher'); App.openStudentRosterModal();" title="Student Roster &amp; HPC"><span>🎒</span><span class="sa-nav-label">Students</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('teacher'); App.openQrOnboardingModal();" title="Training QR"><span>📲</span><span class="sa-nav-label">Training QR</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('teacher'); App.openUserAccessModal();" title="Role Scope"><span>🔑</span><span class="sa-nav-label">Role Scope</span></button>
+              </div>
+            </div>
+          </aside>
+          <div class="sa-main">
+            <div class="sa-topbar">
+              <div class="sa-topbar-left">
+                <button type="button" class="sa-mobile-menu-btn" onclick="App.openRoleDrawer('teacher')" aria-label="Open navigation menu">
+                  <span>☰</span>
+                  <span class="sa-mobile-menu-label">Menu</span>
+                </button>
+                <div class="sa-breadcrumb">
+                  <span class="sa-breadcrumb-root" onclick="App.switchRoleSection('teacher', 'overview')">Teacher</span>
+                  <span class="sa-breadcrumb-sep">/</span>
+                  <span id="teacherActiveSectionTitle" class="sa-breadcrumb-current">Home Overview</span>
+                </div>
+              </div>
+              <div class="sa-topbar-right">
+                <button type="button" class="sa-btn-primary sa-topbar-cta" onclick="App.switchRoleSection('teacher', 'calendar')">📅 <span>Weekly Checklist</span></button>
+                <button type="button" class="sa-btn-ghost" onclick="App.openCurrentGradeCalendarGuide()">📖 2027 Guide</button>
+              </div>
+            </div>
+            <div class="sa-command-shell">
+              <div id="teacher-pane-overview" class="sa-pane active">
+        <div id="teacherPendingApprovalBanner" style="display:none; background:linear-gradient(135deg, rgba(245,158,11,0.22) 0%, rgba(180,83,9,0.28) 100%); border:1.5px solid #F59E0B; border-radius:var(--radius-md); padding:14px 16px; margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:900; color:#FDE047; text-transform:uppercase; letter-spacing:0.6px;">
+              ⏳ SELF-REGISTRATION STATUS: PENDING SUPER ADMIN APPROVAL
+            </span>
+            <span style="background:#F59E0B; color:#000; font-size:10px; font-weight:900; padding:2px 9px; border-radius:999px;">AWAITING SUPER ADMIN APPROVAL</span>
+          </div>
+          <p id="teacherPendingHierarchyDetails" style="font-size:12px; color:#FEF3C7; font-weight:700; margin-bottom:4px;">
+            📍 Identified Jurisdiction: District: Gangtok • Block: Gangtok Block • School: GPS Tadong (UDISE: 11010100202)
+          </p>
+          <p style="font-size:11.5px; color:#FDE68A; line-height:1.4;">
+            You registered via Teacher Self-Registration. Your District, Block, School & Employee details have been submitted to <strong>Super Admin (DIET Gangtok)</strong>. Once Super Admin approves your registration, your account will be marked as a <strong>✅ Valid Registered Teacher</strong>!
+          </p>
+        </div>
 
-        <!-- UNSEEN NOTIFICATIONS & WHAT'S NEW SPOTLIGHT BANNER -->
+        <div id="teacherRevisionAlertBanner" style="display:none; background:linear-gradient(135deg, rgba(239,68,68,0.22) 0%, rgba(185,28,28,0.3) 100%); border:1.5px solid #EF4444; border-radius:12px; padding:14px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; gap:12px; align-items:flex-start;">
+              <div style="font-size:24px;">⚠️</div>
+              <div>
+                <strong style="color:#FCA5A5; font-size:14px; font-family:'Outfit';">Task Revision Requested by Admin</strong>
+                <p id="teacherRevisionSuggestionText" style="font-size:12px; color:#FEE2E2; margin-top:3px;">
+                  The reviewing administrator reviewed your previous submission and requested you to reperform the activity.
+                </p>
+              </div>
+            </div>
+            <button id="teacherReperformTaskBtn" class="task-action-btn-primary" style="background:linear-gradient(135deg, #EF4444, #DC2626); font-size:11.5px;">
+              🔄 Re-perform & Resubmit Task →
+            </button>
+          </div>
+        </div>
+
         <div id="teacherUnseenNotifBanner" style="background:linear-gradient(135deg, rgba(245,158,11,0.18) 0%, rgba(239,68,68,0.15) 50%, rgba(59,130,246,0.18) 100%); border:1.5px solid rgba(251,191,36,0.55); border-radius:var(--radius-md); padding:14px 16px; margin-bottom:14px; box-shadow:0 8px 24px rgba(245,158,11,0.15);">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div style="flex:1; min-width:210px;">
@@ -626,30 +723,67 @@
           </div>
         </div>
 
-        <!-- PENDING SUPER ADMIN APPROVAL BANNER (VISIBLE IF SELF-REGISTERED & NOT YET APPROVED) -->
-        
-        <!-- REVISION REQUESTED NOTIFICATION BANNER (V.c Re-perform Task Workflow) -->
-        <div id="teacherRevisionAlertBanner" style="display:none; background:linear-gradient(135deg, rgba(239,68,68,0.22) 0%, rgba(185,28,28,0.3) 100%); border:1.5px solid #EF4444; border-radius:12px; padding:14px; margin-bottom:16px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; gap:12px; align-items:flex-start;">
-              <div style="font-size:24px;">⚠️</div>
-              <div>
-                <strong style="color:#FCA5A5; font-size:14px; font-family:'Outfit';">Task Revision Requested by Admin</strong>
-                <p id="teacherRevisionSuggestionText" style="font-size:12px; color:#FEE2E2; margin-top:3px;">
-                  The reviewing administrator reviewed your previous submission and requested you to reperform the activity.
-                </p>
+        <div class="user-access-overview-card theme-teacher">
+          <div class="user-identity-header">
+            <div class="user-identity-left">
+              <div class="user-role-avatar-badge teacher">👩‍🏫</div>
+              <div class="user-title-block">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span id="teacherGradeIndicator" class="grade-badge" style="font-size:10.5px; padding:2px 9px;">Class LKG Teacher</span>
+                  <span id="teacherQrVerifiedBadge" class="access-tag-badge allowed">✓ DIET QR Verified</span>
+                  <span style="font-size:10.5px; font-weight:800; color:#60A5FA; background:rgba(59,130,246,0.18); padding:2px 8px; border-radius:999px;">PRIMARY INSTRUCTION SCOPE</span>
+                </div>
+                <h2 id="teacherDisplayName" style="font-family:'Outfit'; font-size:20px; font-weight:800; color:#F8FAFC; margin-top:4px;">Ms. Anjali Rai</h2>
+                <p id="teacherSchoolName" style="font-size:12px; color:#CBD5E1; margin-top:2px;">Government Primary School Deorali (UDISE: 11010100101) • Gangtok Block, Gangtok District</p>
               </div>
             </div>
-            <button id="teacherReperformTaskBtn" class="task-action-btn-primary" style="background:linear-gradient(135deg, #EF4444, #DC2626); font-size:11.5px;">
-              🔄 Re-perform & Resubmit Task →
-            </button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
+                🔑 My Access & Scope
+              </button>
+              <button onclick="App.openQrOnboardingModal()" class="task-action-btn-secondary" title="Scan DIET Training Workshop QR Code">
+                📲 Scan DIET QR
+              </button>
+            </div>
+          </div>
+
+          <!-- Jurisdictional Details Box -->
+          <div class="scoped-jurisdiction-box">
+            <div class="jurisdiction-grid">
+              <div class="jurisdiction-item">
+                <span class="label">State & Department</span>
+                <span class="value">Sikkim • Education Department / DIET</span>
+              </div>
+              <div class="jurisdiction-item">
+                <span class="label">Assigned District</span>
+                <span id="teacherDistVal" class="value">Gangtok District</span>
+              </div>
+              <div class="jurisdiction-item">
+                <span class="label">Assigned Block</span>
+                <span id="teacherBlockVal" class="value">Gangtok Block</span>
+              </div>
+              <div class="jurisdiction-item">
+                <span class="label">School & Grade</span>
+                <span id="teacherSchoolGradeVal" class="value">GPS Deorali • Class LKG</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Capabilities Badges -->
+          <div class="access-capabilities-strip">
+            <span style="font-size:10.5px; color:#94A3B8; font-weight:800;">YOUR ACCESS PERMISSIONS:</span>
+            <span class="access-tag-badge allowed">✓ Receive Central Phonics Tasks</span>
+            <span class="access-tag-badge allowed">✓ Record Classroom Videos (FFmpeg 85% Compressed)</span>
+            <span class="access-tag-badge allowed">✓ 3-Level Student Assessment Checklist</span>
+            <span class="access-tag-badge allowed">✓ Anecdotal Record Logging</span>
+            <span class="access-tag-badge allowed">✓ 44 Studio Phonemes Reference</span>
+            <span class="access-tag-badge scope">🔒 Restricted to Assigned Classroom</span>
           </div>
         </div>
 
-        <!-- ATTRACTIVE 4-MODULE CARTS GRID (TEACHER) -->
         <div class="module-carts-grid">
           <!-- Cart 1: Monthly/Weekly Assigned Activity -->
-          <div class="module-cart cart-emerald" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-emerald" onclick="App.goToRoleTarget('teacher', 'tasks', 'taskListContainer')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(16,185,129,0.15); color:#34D399;">📋</div>
@@ -713,9 +847,137 @@
           </div>
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- TEACHER: MY ACTIVITY CALENDAR (WEEKLY CHECKLIST, EVIDENCE & CHALLENGES)   -->
-        <!-- ========================================================================= -->
+              </div>
+
+              <div id="teacher-pane-tasks" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('teacher', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🎯 Assigned Phonics Tasks &amp; Action Center</div>
+                      <div class="sa-pane-subtitle">Switch Nursery / LKG / UKG cohort, view DIET tasks, and submit classroom evidence.</div>
+                    </div>
+                  </div>
+                </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; background:var(--bg-surface); padding:10px 14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
+          <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Curricular Class Cohort (From Class Master):</span>
+          <div id="dynamicGradeToggleBar" style="display:flex; gap:6px; flex-wrap:wrap; background:var(--bg-primary); padding:3px; border-radius:999px; border:1px solid var(--border-subtle);">
+            <button onclick="App.switchGrade('NURSERY')" id="btnGradeNURSERY" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Nursery</button>
+            <button onclick="App.switchGrade('LKG')" id="btnGradeLKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:var(--primary); color:#FFF;">Class LKG</button>
+            <button onclick="App.switchGrade('UKG')" id="btnGradeUKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Class UKG</button>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h3 style="font-family:'Outfit'; font-size:17px; font-weight:700; color:#F8FAFC;">Assigned Phonics Tasks (March – Nov 2027)</h3>
+            <p style="font-size:11px; color:var(--text-muted);">Centrally dispatched by Super Admin (DIET Gangtok)</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button onclick="App.filterTeacherTasks('ALL')" class="role-chip active" id="filter-task-all" style="font-size:10px; padding:4px 9px;">All</button>
+            <button onclick="App.filterTeacherTasks('COMPLETED')" class="role-chip" id="filter-task-completed" style="font-size:10px; padding:4px 9px;">Completed</button>
+            <button onclick="App.filterTeacherTasks('VERIFIED')" class="role-chip" id="filter-task-verified" style="font-size:10px; padding:4px 9px;">Verified</button>
+          </div>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="taskListContainer">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <div class="action-center-container">
+          <div class="action-center-header">
+            <div>
+              <h3>⚡ My Tasks & Action Center</h3>
+              <p>Your current foundational phonics duties, classroom recordings, and student observation mandates.</p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <span id="teacherTaskStatusSummary" style="font-size:11px; font-weight:800; background:rgba(59,130,246,0.18); color:#93C5FD; border:1px solid rgba(59,130,246,0.35); padding:4px 10px; border-radius:999px;">
+                📋 Central Tasks Assigned
+              </span>
+            </div>
+          </div>
+
+          <!-- 4 Core Teacher Action Tasks -->
+          <div class="action-tasks-grid">
+            <div class="action-task-card" style="border-left:3px solid #6366F1;">
+              <div class="action-task-top">
+                <span class="action-task-title">📌 Task 1: Weekly Classroom Phonics Activity</span>
+                <span class="task-status-pill status-assigned" id="teacherTask1Pill">Active Week</span>
+              </div>
+              <p class="action-task-desc">Deliver assigned 10–15 min multisensory lesson (CVC Word Building Sprint) and record authentic student engagement video.</p>
+              <div class="action-task-footer">
+                <button onclick="App.scrollToTasksSection()" class="task-action-btn-primary">
+                  📹 Record / Submit Video →
+                </button>
+                <button onclick="App.openTaskDetail(1)" class="task-action-btn-secondary">
+                  ▶ Model Video Guide
+                </button>
+              </div>
+            </div>
+
+            <div class="action-task-card" style="border-left:3px solid #10B981;">
+              <div class="action-task-top">
+                <span class="action-task-title">📝 Task 2: Student 3-Level HPC Assessment</span>
+                <span class="task-status-pill status-completed">Mandate (5-6 Students)</span>
+              </div>
+              <p class="action-task-desc">Evaluate weekly student decoding on official NCF-FS rubrics: Beginner, Developing, or Proficient for Sikkim Holistic Progress Card.</p>
+              <div class="action-task-footer">
+                <button onclick="App.openTaskDetail(1)" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
+                  📝 Assess Students Checklist
+                </button>
+                <button onclick="App.downloadScopedCsvReport()" class="task-action-btn-secondary">
+                  📊 View HPC Card
+                </button>
+              </div>
+            </div>
+
+            <div class="action-task-card" style="border-left:3px solid #F59E0B;">
+              <div class="action-task-top">
+                <span class="action-task-title">⏱️ Task 3: 10–15 Min Daily Phonics Practice</span>
+                <span class="task-status-pill status-submitted">Daily Routine</span>
+              </div>
+              <p class="action-task-desc">Enforce short, focused micro-lessons to prevent early childhood cognitive overload as recommended in NCF-FS 2022.</p>
+              <div class="action-task-footer">
+                <button id="drillTimerBtn" class="task-action-btn-primary" onclick="App.toggleDrillTimer()" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#000; font-weight:800;">
+                  ⏱️ <span id="drillTimerDisplay">15:00</span> Start Daily Timer
+                </button>
+                <button onclick="App.playPhonicsAnthem()" class="task-action-btn-secondary">
+                  🎵 Kuzu Song
+                </button>
+              </div>
+            </div>
+
+            <div class="action-task-card" style="border-left:3px solid #EC4899;">
+              <div class="action-task-top">
+                <span class="action-task-title">👄 Task 4: 44 Phoneme Articulations & Gestures</span>
+                <span class="task-status-pill status-verified">Studio Reference</span>
+              </div>
+              <p class="action-task-desc">Interactive soundboard for all 44 English phonemes with tongue placement, lip shapes, and official Kuzu mascot body gestures.</p>
+              <div class="action-task-footer">
+                <button onclick="App.goToRoleTarget('teacher', 'phonemes', 'phonemesStrip')" class="task-action-btn-primary" style="background:linear-gradient(135deg, #EC4899, #BE185D);">
+                  🔊 Open 44 Soundboard →
+                </button>
+                <button onclick="App.speakCurrentPhoneme()" class="task-action-btn-secondary">
+                  👂 Hear /s/
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+              </div>
+
+              <div id="teacher-pane-calendar" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('teacher', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📅 Weekly Activity Calendar &amp; 2027 Guide</div>
+                      <div class="sa-pane-subtitle">Track weekly activities, UKG March readiness, reflections, and academic support.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="teacherActivityCalendarCard" class="card" style="margin-bottom:16px; border-left:4px solid #3B82F6;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <div>
@@ -794,8 +1056,8 @@
 
           <!-- Photo/Video Evidence Quick Triggers -->
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📸 Upload Photo Evidence</button>
-            <button type="button" onclick="document.getElementById('taskListContainer')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary" style="font-size:11.5px;">📹 Upload Short Classroom Video</button>
+            <button type="button" onclick="App.goToRoleTarget('teacher', 'tasks', 'taskListContainer')" class="task-action-btn-secondary" style="font-size:11.5px;">📸 Upload Photo Evidence</button>
+            <button type="button" onclick="App.goToRoleTarget('teacher', 'tasks', 'taskListContainer')" class="task-action-btn-secondary" style="font-size:11.5px;">📹 Upload Short Classroom Video</button>
           </div>
 
           <!-- Teacher Reflection (From Official 2027 Monthly Teacher's Guides) -->
@@ -834,177 +1096,18 @@
           </div>
         </div>
 
-        <div id="teacherPendingApprovalBanner" style="display:none; background:linear-gradient(135deg, rgba(245,158,11,0.22) 0%, rgba(180,83,9,0.28) 100%); border:1.5px solid #F59E0B; border-radius:var(--radius-md); padding:14px 16px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
-            <span style="font-size:11px; font-weight:900; color:#FDE047; text-transform:uppercase; letter-spacing:0.6px;">
-              ⏳ SELF-REGISTRATION STATUS: PENDING SUPER ADMIN APPROVAL
-            </span>
-            <span style="background:#F59E0B; color:#000; font-size:10px; font-weight:900; padding:2px 9px; border-radius:999px;">AWAITING SUPER ADMIN APPROVAL</span>
-          </div>
-          <p id="teacherPendingHierarchyDetails" style="font-size:12px; color:#FEF3C7; font-weight:700; margin-bottom:4px;">
-            📍 Identified Jurisdiction: District: Gangtok • Block: Gangtok Block • School: GPS Tadong (UDISE: 11010100202)
-          </p>
-          <p style="font-size:11.5px; color:#FDE68A; line-height:1.4;">
-            You registered via Teacher Self-Registration. Your District, Block, School & Employee details have been submitted to <strong>Super Admin (DIET Gangtok)</strong>. Once Super Admin approves your registration, your account will be marked as a <strong>✅ Valid Registered Teacher</strong>!
-          </p>
-        </div>
+              </div>
 
-        <!-- ========================================================================= -->
-        <!-- CLEAN UNIFIED TEACHER IDENTITY & SCOPED ACCESS CARD                       -->
-        <!-- ========================================================================= -->
-        <div class="user-access-overview-card theme-teacher">
-          <div class="user-identity-header">
-            <div class="user-identity-left">
-              <div class="user-role-avatar-badge teacher">👩‍🏫</div>
-              <div class="user-title-block">
-                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                  <span id="teacherGradeIndicator" class="grade-badge" style="font-size:10.5px; padding:2px 9px;">Class LKG Teacher</span>
-                  <span id="teacherQrVerifiedBadge" class="access-tag-badge allowed">✓ DIET QR Verified</span>
-                  <span style="font-size:10.5px; font-weight:800; color:#60A5FA; background:rgba(59,130,246,0.18); padding:2px 8px; border-radius:999px;">PRIMARY INSTRUCTION SCOPE</span>
+              <div id="teacher-pane-phonemes" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('teacher', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🔊 44 Studio Phonemes &amp; Kuzu Phonics Song</div>
+                      <div class="sa-pane-subtitle">Play pure British IPA letter sounds, mouth placement guides, and Kuzu gestures.</div>
+                    </div>
+                  </div>
                 </div>
-                <h2 id="teacherDisplayName" style="font-family:'Outfit'; font-size:20px; font-weight:800; color:#F8FAFC; margin-top:4px;">Ms. Anjali Rai</h2>
-                <p id="teacherSchoolName" style="font-size:12px; color:#CBD5E1; margin-top:2px;">Government Primary School Deorali (UDISE: 11010100101) • Gangtok Block, Gangtok District</p>
-              </div>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
-                🔑 My Access & Scope
-              </button>
-              <button onclick="App.openQrOnboardingModal()" class="task-action-btn-secondary" title="Scan DIET Training Workshop QR Code">
-                📲 Scan DIET QR
-              </button>
-            </div>
-          </div>
-
-          <!-- Jurisdictional Details Box -->
-          <div class="scoped-jurisdiction-box">
-            <div class="jurisdiction-grid">
-              <div class="jurisdiction-item">
-                <span class="label">State & Department</span>
-                <span class="value">Sikkim • Education Department / DIET</span>
-              </div>
-              <div class="jurisdiction-item">
-                <span class="label">Assigned District</span>
-                <span id="teacherDistVal" class="value">Gangtok District</span>
-              </div>
-              <div class="jurisdiction-item">
-                <span class="label">Assigned Block</span>
-                <span id="teacherBlockVal" class="value">Gangtok Block</span>
-              </div>
-              <div class="jurisdiction-item">
-                <span class="label">School & Grade</span>
-                <span id="teacherSchoolGradeVal" class="value">GPS Deorali • Class LKG</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Capabilities Badges -->
-          <div class="access-capabilities-strip">
-            <span style="font-size:10.5px; color:#94A3B8; font-weight:800;">YOUR ACCESS PERMISSIONS:</span>
-            <span class="access-tag-badge allowed">✓ Receive Central Phonics Tasks</span>
-            <span class="access-tag-badge allowed">✓ Record Classroom Videos (FFmpeg 85% Compressed)</span>
-            <span class="access-tag-badge allowed">✓ 3-Level Student Assessment Checklist</span>
-            <span class="access-tag-badge allowed">✓ Anecdotal Record Logging</span>
-            <span class="access-tag-badge allowed">✓ 44 Studio Phonemes Reference</span>
-            <span class="access-tag-badge scope">🔒 Restricted to Assigned Classroom</span>
-          </div>
-        </div>
-
-        <!-- ========================================================================= -->
-        <!-- TEACHER ACTION CENTER: IMMEDIATE CLASSROOM TASKS & ESSENTIAL MANDATES     -->
-        <!-- ========================================================================= -->
-        <div class="action-center-container">
-          <div class="action-center-header">
-            <div>
-              <h3>⚡ My Tasks & Action Center</h3>
-              <p>Your current foundational phonics duties, classroom recordings, and student observation mandates.</p>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <span id="teacherTaskStatusSummary" style="font-size:11px; font-weight:800; background:rgba(59,130,246,0.18); color:#93C5FD; border:1px solid rgba(59,130,246,0.35); padding:4px 10px; border-radius:999px;">
-                📋 Central Tasks Assigned
-              </span>
-            </div>
-          </div>
-
-          <!-- 4 Core Teacher Action Tasks -->
-          <div class="action-tasks-grid">
-            <div class="action-task-card" style="border-left:3px solid #6366F1;">
-              <div class="action-task-top">
-                <span class="action-task-title">📌 Task 1: Weekly Classroom Phonics Activity</span>
-                <span class="task-status-pill status-assigned" id="teacherTask1Pill">Active Week</span>
-              </div>
-              <p class="action-task-desc">Deliver assigned 10–15 min multisensory lesson (CVC Word Building Sprint) and record authentic student engagement video.</p>
-              <div class="action-task-footer">
-                <button onclick="App.scrollToTasksSection()" class="task-action-btn-primary">
-                  📹 Record / Submit Video →
-                </button>
-                <button onclick="App.openTaskDetail(1)" class="task-action-btn-secondary">
-                  ▶ Model Video Guide
-                </button>
-              </div>
-            </div>
-
-            <div class="action-task-card" style="border-left:3px solid #10B981;">
-              <div class="action-task-top">
-                <span class="action-task-title">📝 Task 2: Student 3-Level HPC Assessment</span>
-                <span class="task-status-pill status-completed">Mandate (5-6 Students)</span>
-              </div>
-              <p class="action-task-desc">Evaluate weekly student decoding on official NCF-FS rubrics: Beginner, Developing, or Proficient for Sikkim Holistic Progress Card.</p>
-              <div class="action-task-footer">
-                <button onclick="App.openTaskDetail(1)" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
-                  📝 Assess Students Checklist
-                </button>
-                <button onclick="App.downloadScopedCsvReport()" class="task-action-btn-secondary">
-                  📊 View HPC Card
-                </button>
-              </div>
-            </div>
-
-            <div class="action-task-card" style="border-left:3px solid #F59E0B;">
-              <div class="action-task-top">
-                <span class="action-task-title">⏱️ Task 3: 10–15 Min Daily Phonics Practice</span>
-                <span class="task-status-pill status-submitted">Daily Routine</span>
-              </div>
-              <p class="action-task-desc">Enforce short, focused micro-lessons to prevent early childhood cognitive overload as recommended in NCF-FS 2022.</p>
-              <div class="action-task-footer">
-                <button id="drillTimerBtn" class="task-action-btn-primary" onclick="App.toggleDrillTimer()" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#000; font-weight:800;">
-                  ⏱️ <span id="drillTimerDisplay">15:00</span> Start Daily Timer
-                </button>
-                <button onclick="App.playPhonicsAnthem()" class="task-action-btn-secondary">
-                  🎵 Kuzu Song
-                </button>
-              </div>
-            </div>
-
-            <div class="action-task-card" style="border-left:3px solid #EC4899;">
-              <div class="action-task-top">
-                <span class="action-task-title">👄 Task 4: 44 Phoneme Articulations & Gestures</span>
-                <span class="task-status-pill status-verified">Studio Reference</span>
-              </div>
-              <p class="action-task-desc">Interactive soundboard for all 44 English phonemes with tongue placement, lip shapes, and official Kuzu mascot body gestures.</p>
-              <div class="action-task-footer">
-                <button onclick="document.getElementById('phonemesStrip')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-primary" style="background:linear-gradient(135deg, #EC4899, #BE185D);">
-                  🔊 Open 44 Soundboard →
-                </button>
-                <button onclick="App.speakCurrentPhoneme()" class="task-action-btn-secondary">
-                  👂 Hear /s/
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Grade Roadmap Toggle (Dynamically Populated from Class Master) -->
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px; background:var(--bg-surface); padding:10px 14px; border-radius:var(--radius-md); border:1px solid var(--border-subtle);">
-          <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Curricular Class Cohort (From Class Master):</span>
-          <div id="dynamicGradeToggleBar" style="display:flex; gap:6px; flex-wrap:wrap; background:var(--bg-primary); padding:3px; border-radius:999px; border:1px solid var(--border-subtle);">
-            <button onclick="App.switchGrade('NURSERY')" id="btnGradeNURSERY" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Nursery</button>
-            <button onclick="App.switchGrade('LKG')" id="btnGradeLKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:var(--primary); color:#FFF;">Class LKG</button>
-            <button onclick="App.switchGrade('UKG')" id="btnGradeUKG" style="border:none; padding:5px 14px; border-radius:999px; font-size:11px; font-weight:800; cursor:pointer; background:transparent; color:var(--text-muted);">Class UKG</button>
-          </div>
-        </div>
-
-        <!-- Curricular Guidelines & Official Kuzu Phonics Song Card (Dynamically Managed via Super Admin CMS) -->
         <div class="banner-card anthem" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
             <div>
@@ -1022,7 +1125,6 @@
           </p>
         </div>
 
-        <!-- 44 Studio Phonemes Reference Soundbar with Group Filter -->
         <div class="section-title">
           <span>Studio Phoneme Reference (All 44 Sounds)</span>
           <span id="phonemeCountLabel" class="subtitle">44 Phonemes • Tap to articulate</span>
@@ -1061,34 +1163,83 @@
           <p id="pDetailGesture" style="font-size:11.5px; color:#A7F3D0;">🐆 <strong>Kuzu Mascot Gesture:</strong> Weave hand in an S shape like a snake: sssss.</p>
         </div>
 
-        <!-- Direct Task Roadmap Section -->
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
-          <div>
-            <h3 style="font-family:'Outfit'; font-size:17px; font-weight:700; color:#F8FAFC;">Assigned Phonics Tasks (March – Nov 2027)</h3>
-            <p style="font-size:11px; color:var(--text-muted);">Centrally dispatched by Super Admin (DIET Gangtok)</p>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button onclick="App.filterTeacherTasks('ALL')" class="role-chip active" id="filter-task-all" style="font-size:10px; padding:4px 9px;">All</button>
-            <button onclick="App.filterTeacherTasks('COMPLETED')" class="role-chip" id="filter-task-completed" style="font-size:10px; padding:4px 9px;">Completed</button>
-            <button onclick="App.filterTeacherTasks('VERIFIED')" class="role-chip" id="filter-task-verified" style="font-size:10px; padding:4px 9px;">Verified</button>
+              </div>
+            </div>
           </div>
         </div>
-
-        <!-- Task List Container -->
-        <div id="taskListContainer">
-          <!-- Populated dynamically via JS -->
-        </div>
-
       </section>
 
       <!-- ========================================================= -->
-      
-      <!-- ========================================================= -->
-      <!-- DASHBOARD: SCHOOL USER / SCHOOL HEAD DASHBOARD            -->
+      <!-- DASHBOARD 1.5: SCHOOL USER DASHBOARD (SCHOOL HEAD)        -->
       <!-- ========================================================= -->
       <section id="dashboard-school-admin" class="view-section">
-
-        <!-- CLEAN UNIFIED SCHOOL HEAD IDENTITY & SCOPED ACCESS CARD -->
+        <div id="schoolWorkspaceLayout" class="sa-workspace-layout role-ws-school">
+          <div id="schoolDrawerBackdrop" class="sa-drawer-backdrop" onclick="App.closeRoleDrawer('school')"></div>
+          <aside id="schoolSidebar" class="sa-sidebar" aria-label="School Head Navigation">
+            <div class="sa-sidebar-head">
+              <div class="sa-sidebar-brand">
+                <div class="sa-sidebar-crest">🏫</div>
+                <div class="sa-sidebar-brand-text">
+                  <div class="sa-sidebar-brand-title">School Head</div>
+                  <div class="sa-sidebar-brand-sub">Principal Console</div>
+                </div>
+              </div>
+              <button type="button" class="sa-sidebar-collapse-btn" onclick="App.toggleRoleSidebar('school')" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+                <span id="schoolSidebarCollapseIcon">‹</span>
+              </button>
+              <button type="button" class="sa-drawer-close-btn" onclick="App.closeRoleDrawer('school')" title="Close Menu" aria-label="Close navigation menu">✕</button>
+            </div>
+            <nav class="sa-sidebar-nav" role="tablist" aria-label="School Head Workspaces">
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">School Governance</div>
+                <button id="schooldock-overview" class="sa-nav-btn active" onclick="App.switchRoleSection('school', 'overview')" title="Home Overview">
+                  <span class="sa-nav-icon">🏠</span>
+                  <span class="sa-nav-label">Home Overview</span>
+                </button>
+                <button id="schooldock-review" class="sa-nav-btn" onclick="App.switchRoleSection('school', 'review')" title="Monthly Review">
+                  <span class="sa-nav-icon">📋</span>
+                  <span class="sa-nav-label">Monthly Review</span>
+                </button>
+                <button id="schooldock-teachers" class="sa-nav-btn" onclick="App.switchRoleSection('school', 'teachers')" title="Teachers &amp; Feedback">
+                  <span class="sa-nav-icon">👩‍🏫</span>
+                  <span class="sa-nav-label">Teachers &amp; Feedback</span>
+                </button>
+                <button id="schooldock-nominations" class="sa-nav-btn" onclick="App.switchRoleSection('school', 'nominations')" title="Training Nominations">
+                  <span class="sa-nav-icon">🎓</span>
+                  <span class="sa-nav-label">Training Nominations</span>
+                </button>
+              </div>
+            </nav>
+            <div class="sa-sidebar-footer">
+              <div class="sa-nav-group-label" style="margin-bottom:6px;">Quick Tools</div>
+              <div class="sa-sidebar-tools">
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('school'); App.switchRoleSection('school', 'review');" title="Monthly Review"><span>📋</span><span class="sa-nav-label">Review Form</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('school'); App.switchRoleSection('school', 'nominations');" title="Nominate Teachers"><span>🎓</span><span class="sa-nav-label">Nominate</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('school'); App.openUserAccessModal();" title="Role Scope"><span>🔑</span><span class="sa-nav-label">Role Scope</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('school'); App.openChangePasswordModal();" title="Change Password"><span>🔒</span><span class="sa-nav-label">Password</span></button>
+              </div>
+            </div>
+          </aside>
+          <div class="sa-main">
+            <div class="sa-topbar">
+              <div class="sa-topbar-left">
+                <button type="button" class="sa-mobile-menu-btn" onclick="App.openRoleDrawer('school')" aria-label="Open navigation menu">
+                  <span>☰</span>
+                  <span class="sa-mobile-menu-label">Menu</span>
+                </button>
+                <div class="sa-breadcrumb">
+                  <span class="sa-breadcrumb-root" onclick="App.switchRoleSection('school', 'overview')">School Head</span>
+                  <span class="sa-breadcrumb-sep">/</span>
+                  <span id="schoolActiveSectionTitle" class="sa-breadcrumb-current">Home Overview</span>
+                </div>
+              </div>
+              <div class="sa-topbar-right">
+                <button type="button" class="sa-btn-primary sa-topbar-cta" onclick="App.switchRoleSection('school', 'review')">📋 <span>Monthly Checklist</span></button>
+                <button type="button" class="sa-btn-ghost" onclick="App.switchRoleSection('school', 'nominations')">🎓 Nominations</button>
+              </div>
+            </div>
+            <div class="sa-command-shell">
+              <div id="school-pane-overview" class="sa-pane active">
         <div class="user-access-overview-card theme-school" style="border-left: 4px solid #38BDF8;">
           <div class="user-identity-header">
             <div class="user-identity-left">
@@ -1143,10 +1294,9 @@
           </div>
         </div>
 
-        <!-- ATTRACTIVE MODULE CARTS GRID FOR SCHOOL HEAD -->
         <div class="module-carts-grid">
           <!-- Cart 1: Training Deputation & Selection -->
-          <div class="module-cart cart-cyan" onclick="document.getElementById('schoolTrainingNominationCard')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-cyan" onclick="App.goToRoleTarget('school', 'nominations', 'schoolTrainingNominationCard')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(56,189,248,0.15); color:#38BDF8;">🎓</div>
@@ -1162,7 +1312,7 @@
           </div>
 
           <!-- Cart 2: School Teachers Roster -->
-          <div class="module-cart cart-emerald" onclick="document.getElementById('schoolTeachersCard')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-emerald" onclick="App.goToRoleTarget('school', 'teachers', 'schoolTeachersCard')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(16,185,129,0.15); color:#34D399;">👩‍🏫</div>
@@ -1178,7 +1328,7 @@
           </div>
 
           <!-- Cart 3: Phonics Activity Progress -->
-          <div class="module-cart cart-purple" onclick="document.getElementById('schoolProgressCard')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-purple" onclick="App.goToRoleTarget('school', 'review', 'schoolHeadMonthlyChecklistCard')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(139,92,246,0.15); color:#C084FC;">📈</div>
@@ -1194,7 +1344,7 @@
           </div>
 
           <!-- Cart 4: Block Officer School Visits -->
-          <div class="module-cart cart-amber" onclick="document.getElementById('schoolVisitsCard')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-amber" onclick="App.goToRoleTarget('school', 'overview', 'schoolVisitsCard')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(245,158,11,0.15); color:#FBBF24;">📋</div>
@@ -1210,9 +1360,30 @@
           </div>
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- SCHOOL HEAD MONTHLY CHECKLIST, OBSERVATIONS & FORTNIGHTLY DISCUSSIONS     -->
-        <!-- ========================================================================= -->
+        <div id="schoolVisitsCard" class="card" style="margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <h3 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">📋 Block Officer Periodical School Visits Log</h3>
+              <p style="font-size:11.5px; color:var(--text-muted);">Inspection records, findings, and photos logged by Block Administration.</p>
+            </div>
+          </div>
+          <div id="schoolVisitsListContainer">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+              </div>
+
+              <div id="school-pane-review" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('school', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📋 Monthly Academic Review &amp; Observations</div>
+                      <div class="sa-pane-subtitle">Log classroom observations, fortnightly discussions, review checklist, and evidence photos.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="schoolHeadMonthlyChecklistCard" class="card" style="margin-bottom:20px; border-left:4px solid #10B981;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
             <div>
@@ -1297,7 +1468,18 @@
           </div>
         </div>
 
-        <!-- SCHOOL HEAD: TEACHER-WISE PROGRESS (NURSERY / LKG / UKG), EVIDENCE & FEEDBACK -->
+              </div>
+
+              <div id="school-pane-teachers" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('school', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">👩‍🏫 School Teachers, Progress &amp; Feedback</div>
+                      <div class="sa-pane-subtitle">Monitor Nursery / LKG / UKG teacher progress and provide direct constructive feedback.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="schoolTeacherEvidenceCard" class="card" style="margin-bottom:20px; border-left:4px solid #A855F7;">
           <span style="font-size:11px; font-weight:800; color:#C084FC; text-transform:uppercase; letter-spacing:0.5px;">👩‍🏫 TEACHER PROGRESS &amp; ACADEMIC FEEDBACK (NURSERY • LKG • UKG)</span>
           <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin:2px 0 10px;">Review Weekly/Monthly Implementation, Evidence &amp; Guide Individual Teachers</h3>
@@ -1308,7 +1490,33 @@
           </div>
         </div>
 
-        <!-- TRAINING NOMINATION & TEACHER SELECTION CARD (IV.a & IV.b) -->
+        <div id="schoolTeachersCard" class="card" style="margin-bottom:20px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div>
+              <h3 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">👩‍🏫 Registered Teachers in this School</h3>
+              <p style="font-size:11.5px; color:var(--text-muted);">Teachers linked to your school UDISE code and enrolled in Kuzu Phonics activities.</p>
+            </div>
+            <button onclick="App.openRegisterTeacherForSchool()" class="task-action-btn-secondary" style="font-size:11px;">
+              ➕ Register New Teacher
+            </button>
+          </div>
+          <div id="schoolTeachersListContainer">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+
+              </div>
+
+              <div id="school-pane-nominations" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('school', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🎓 Teacher Training Nominations</div>
+                      <div class="sa-pane-subtitle">Nominate Nursery, LKG &amp; UKG teachers for DIET Gangtok Kuzu Phonics workshops.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="schoolTrainingNominationCard" class="action-center-container" style="margin-bottom:20px; border-left:4px solid #38BDF8;">
           <div class="action-center-header">
             <div>
@@ -1405,43 +1613,91 @@
           </div>
         </div>
 
-        <!-- SCHOOL REGISTERED TEACHERS ROSTER -->
-        <div id="schoolTeachersCard" class="card" style="margin-bottom:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <div>
-              <h3 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">👩‍🏫 Registered Teachers in this School</h3>
-              <p style="font-size:11.5px; color:var(--text-muted);">Teachers linked to your school UDISE code and enrolled in Kuzu Phonics activities.</p>
-            </div>
-            <button onclick="App.openRegisterTeacherForSchool()" class="task-action-btn-secondary" style="font-size:11px;">
-              ➕ Register New Teacher
-            </button>
-          </div>
-          <div id="schoolTeachersListContainer">
-            <!-- Populated dynamically via JS -->
-          </div>
-        </div>
-
-        <!-- BLOCK OFFICER PERIODICAL VISITS TO THIS SCHOOL -->
-        <div id="schoolVisitsCard" class="card" style="margin-bottom:20px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <div>
-              <h3 style="font-family:'Outfit'; font-size:16px; color:#F8FAFC;">📋 Block Officer Periodical School Visits Log</h3>
-              <p style="font-size:11.5px; color:var(--text-muted);">Inspection records, findings, and photos logged by Block Administration.</p>
+              </div>
             </div>
           </div>
-          <div id="schoolVisitsListContainer">
-            <!-- Populated dynamically via JS -->
-          </div>
         </div>
-
       </section>
+
+      <!-- ========================================================= -->
       <!-- DASHBOARD 2: BLOCK ADMIN DASHBOARD (BLOCK-SCOPED)         -->
       <!-- ========================================================= -->
       <section id="dashboard-block-admin" class="view-section">
+        <div id="blockWorkspaceLayout" class="sa-workspace-layout role-ws-block">
+          <div id="blockDrawerBackdrop" class="sa-drawer-backdrop" onclick="App.closeRoleDrawer('block')"></div>
+          <aside id="blockSidebar" class="sa-sidebar" aria-label="Block Admin Navigation">
+            <div class="sa-sidebar-head">
+              <div class="sa-sidebar-brand">
+                <div class="sa-sidebar-crest">🏛️</div>
+                <div class="sa-sidebar-brand-text">
+                  <div class="sa-sidebar-brand-title">Block Admin</div>
+                  <div class="sa-sidebar-brand-sub">AEO / CRCC Console</div>
+                </div>
+              </div>
+              <button type="button" class="sa-sidebar-collapse-btn" onclick="App.toggleRoleSidebar('block')" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+                <span id="blockSidebarCollapseIcon">‹</span>
+              </button>
+              <button type="button" class="sa-drawer-close-btn" onclick="App.closeRoleDrawer('block')" title="Close Menu" aria-label="Close navigation menu">✕</button>
+            </div>
+            <nav class="sa-sidebar-nav" role="tablist" aria-label="Block Admin Workspaces">
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Command</div>
+                <button id="blockdock-overview" class="sa-nav-btn active" onclick="App.switchRoleSection('block', 'overview')" title="Home Overview">
+                  <span class="sa-nav-icon">🏠</span>
+                  <span class="sa-nav-label">Home Overview</span>
+                </button>
+                <button id="blockdock-schools" class="sa-nav-btn" onclick="App.switchRoleSection('block', 'schools')" title="Schools &amp; Users">
+                  <span class="sa-nav-icon">🏫</span>
+                  <span class="sa-nav-label">Schools &amp; Users</span>
+                </button>
+              </div>
 
-        <!-- ========================================================================= -->
-        <!-- CLEAN UNIFIED BLOCK ADMIN IDENTITY & SCOPED ACCESS CARD                   -->
-        <!-- ========================================================================= -->
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">Field Operations</div>
+                <button id="blockdock-visits" class="sa-nav-btn" onclick="App.switchRoleSection('block', 'visits')" title="School Visits">
+                  <span class="sa-nav-icon">📋</span>
+                  <span class="sa-nav-label">School Visits</span>
+                </button>
+                <button id="blockdock-queue" class="sa-nav-btn" onclick="App.switchRoleSection('block', 'queue')" title="Video Queue">
+                  <span class="sa-nav-icon">📹</span>
+                  <span class="sa-nav-label">Video Queue</span>
+                </button>
+                <button id="blockdock-reports" class="sa-nav-btn" onclick="App.switchRoleSection('block', 'reports')" title="Monthly Report">
+                  <span class="sa-nav-icon">📦</span>
+                  <span class="sa-nav-label">Monthly Report</span>
+                </button>
+              </div>
+            </nav>
+            <div class="sa-sidebar-footer">
+              <div class="sa-nav-group-label" style="margin-bottom:6px;">Quick Tools</div>
+              <div class="sa-sidebar-tools">
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('block'); App.goToRoleTarget('block', 'schools', 'blockAddSchoolCard'); App.toggleBlockAddSchoolForm(true);" title="Add School"><span>➕</span><span class="sa-nav-label">Add School</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('block'); App.goToRoleTarget('block', 'schools', 'blockAddSchoolCard'); App.toggleBlockAddUserForm(true);" title="Add User"><span>👤</span><span class="sa-nav-label">Add User</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('block'); App.downloadScopedCsvReport();" title="Export Block CSV"><span>📥</span><span class="sa-nav-label">Export CSV</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('block'); App.openUserAccessModal();" title="Role Scope"><span>🔑</span><span class="sa-nav-label">Role Scope</span></button>
+              </div>
+            </div>
+          </aside>
+          <div class="sa-main">
+            <div class="sa-topbar">
+              <div class="sa-topbar-left">
+                <button type="button" class="sa-mobile-menu-btn" onclick="App.openRoleDrawer('block')" aria-label="Open navigation menu">
+                  <span>☰</span>
+                  <span class="sa-mobile-menu-label">Menu</span>
+                </button>
+                <div class="sa-breadcrumb">
+                  <span class="sa-breadcrumb-root" onclick="App.switchRoleSection('block', 'overview')">Block Admin</span>
+                  <span class="sa-breadcrumb-sep">/</span>
+                  <span id="blockActiveSectionTitle" class="sa-breadcrumb-current">Home Overview</span>
+                </div>
+              </div>
+              <div class="sa-topbar-right">
+                <button type="button" class="sa-btn-primary sa-topbar-cta" onclick="App.goToRoleTarget('block', 'visits', 'blockLogVisitCard')">📋 <span>Log School Visit</span></button>
+                <button type="button" class="sa-btn-ghost" onclick="App.goToRoleTarget('block', 'schools', 'blockAddSchoolCard'); App.toggleBlockAddSchoolForm(true);">➕ Add School</button>
+              </div>
+            </div>
+            <div class="sa-command-shell">
+              <div id="block-pane-overview" class="sa-pane active">
         <div class="user-access-overview-card theme-block">
           <div class="user-identity-header">
             <div class="user-identity-left">
@@ -1457,10 +1713,10 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button onclick="document.getElementById('blockAddSchoolCard')?.scrollIntoView({behavior:'smooth'}); App.toggleBlockAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
+              <button onclick="App.goToRoleTarget('block', 'schools', 'blockAddSchoolCard'); App.toggleBlockAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
                 ➕ Add New School
               </button>
-              <button onclick="document.getElementById('blockAddSchoolCard')?.scrollIntoView({behavior:'smooth'}); App.toggleBlockAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
+              <button onclick="App.goToRoleTarget('block', 'schools', 'blockAddSchoolCard'); App.toggleBlockAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
                 👤 Add User
               </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
@@ -1505,19 +1761,28 @@
           </div>
         </div>
 
-        <!-- Scoped Boundary Notification -->
-        <div class="boundary-banner restricted" style="margin-bottom:14px;">
-          <div class="boundary-icon">🏫</div>
-          <div class="boundary-text">
-            <h4 id="blockAdminHeaderScope">Gangtok Block Administrative Console</h4>
-            <p><strong>Strict Jurisdictional Boundary:</strong> You have supervisory access and mentoring authority <em>strictly within your assigned block</em>. Submissions and schools from adjacent blocks (e.g. Khamdong, Namchi) are isolated to protect administrative integrity.</p>
+        <div class="stats-grid">
+          <div class="stat-metric-card">
+            <div id="blockMetricSchools" class="stat-metric-val">2</div>
+            <div class="stat-metric-lbl">Schools in Block</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="blockMetricTeachers" class="stat-metric-val">4</div>
+            <div class="stat-metric-lbl">Registered Teachers</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="blockMetricPendingQueue" class="stat-metric-val" style="color:#F59E0B;">1</div>
+            <div class="stat-metric-lbl">Pending Review</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="blockMetricApproved" class="stat-metric-val" style="color:#10B981;">1</div>
+            <div class="stat-metric-lbl">Verified Submissions</div>
           </div>
         </div>
 
-        <!-- ATTRACTIVE 3-MODULE CARTS GRID (BLOCK ADMIN) -->
         <div class="module-carts-grid">
           <!-- Cart 1: Periodical School Visits (III.a, b, c) -->
-          <div class="module-cart cart-emerald" onclick="document.getElementById('blockLogVisitCard')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-emerald" onclick="App.goToRoleTarget('block', 'visits', 'blockLogVisitCard')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(16,185,129,0.15); color:#34D399;">📋</div>
@@ -1533,7 +1798,7 @@
           </div>
 
           <!-- Cart 2: Block Schools & Teachers -->
-          <div class="module-cart cart-cyan" onclick="document.getElementById('blockSchoolsList')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-cyan" onclick="App.goToRoleTarget('block', 'schools', 'blockSchoolsList')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(6,182,212,0.15); color:#38BDF8;">🏫</div>
@@ -1549,7 +1814,7 @@
           </div>
 
           <!-- Cart 3: Video Verification & Mentoring -->
-          <div class="module-cart cart-amber" onclick="document.getElementById('blockVerificationQueueList')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-amber" onclick="App.goToRoleTarget('block', 'queue', 'blockVerificationQueueList')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(245,158,11,0.15); color:#FBBF24;">🔍</div>
@@ -1565,8 +1830,14 @@
           </div>
         </div>
 
+        <div class="boundary-banner restricted" style="margin-bottom:14px;">
+          <div class="boundary-icon">🏫</div>
+          <div class="boundary-text">
+            <h4 id="blockAdminHeaderScope">Gangtok Block Administrative Console</h4>
+            <p><strong>Strict Jurisdictional Boundary:</strong> You have supervisory access and mentoring authority <em>strictly within your assigned block</em>. Submissions and schools from adjacent blocks (e.g. Khamdong, Namchi) are isolated to protect administrative integrity.</p>
+          </div>
+        </div>
 
-        <!-- BLOCK ADMIN ACTION CENTER & IMMEDIATE TASKS -->
         <div class="action-center-container">
           <div class="action-center-header">
             <div>
@@ -1588,7 +1859,7 @@
               </div>
               <p class="action-task-desc">Review submitted classroom phonics activity video from Ms. Anjali Rai (GPS Deorali). Watch video, verify mouth articulation, and approve or request re-submission.</p>
               <div class="action-task-footer">
-                <button onclick="document.getElementById('blockVerificationQueueList')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-primary" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#000;">
+                <button onclick="App.goToRoleTarget('block', 'queue', 'blockVerificationQueueList')" class="task-action-btn-primary" style="background:linear-gradient(135deg, #F59E0B, #D97706); color:#000;">
                   👁️ Open Verification Queue →
                 </button>
               </div>
@@ -1601,7 +1872,7 @@
               </div>
               <p class="action-task-desc">Inspect weekly submission compliance for GPS Deorali and GPS Tadong. Check active teacher participation and flag inactive schools.</p>
               <div class="action-task-footer">
-                <button onclick="document.getElementById('blockSchoolsList')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
+                <button onclick="App.goToRoleTarget('block', 'schools', 'blockSchoolsList')" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
                   🏫 View Block Schools List →
                 </button>
               </div>
@@ -1614,7 +1885,7 @@
               </div>
               <p class="action-task-desc">Provide constructive feedback and voice mentoring to foundational teachers to improve synthetic phonics execution in mountain classrooms.</p>
               <div class="action-task-footer">
-                <button onclick="document.getElementById('blockVerificationQueueList')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-secondary">
+                <button onclick="App.goToRoleTarget('block', 'queue', 'blockVerificationQueueList')" class="task-action-btn-secondary">
                   💬 Send Feedback
                 </button>
               </div>
@@ -1635,27 +1906,18 @@
           </div>
         </div>
 
-        <!-- Block Metrics -->
-        <div class="stats-grid">
-          <div class="stat-metric-card">
-            <div id="blockMetricSchools" class="stat-metric-val">2</div>
-            <div class="stat-metric-lbl">Schools in Block</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="blockMetricTeachers" class="stat-metric-val">4</div>
-            <div class="stat-metric-lbl">Registered Teachers</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="blockMetricPendingQueue" class="stat-metric-val" style="color:#F59E0B;">1</div>
-            <div class="stat-metric-lbl">Pending Review</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="blockMetricApproved" class="stat-metric-val" style="color:#10B981;">1</div>
-            <div class="stat-metric-lbl">Verified Submissions</div>
-          </div>
-        </div>
+              </div>
 
-        <!-- Add New School & Users Under Your Block (Block Admin AEO / CRCC) -->
+              <div id="block-pane-schools" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('block', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🏫 Schools &amp; User Onboarding (Block Scope)</div>
+                      <div class="sa-pane-subtitle">Add Government Schools, School Heads, and Teachers strictly under your assigned Block.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="blockAddSchoolCard" class="card" style="margin-bottom:16px; border-left:4px solid #10B981;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
@@ -1751,7 +2013,6 @@
           </div>
         </div>
 
-        <!-- Schools in this Block -->
         <div class="section-title">
           <span>Schools & Teachers Under Your Block</span>
           <span class="subtitle">Grassroots Scope</span>
@@ -1760,9 +2021,18 @@
           <!-- Populated dynamically via JS -->
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- III.a, III.b, III.c: LOG PERIODICAL SCHOOL VISIT FORM & RECORD            -->
-        <!-- ========================================================================= -->
+              </div>
+
+              <div id="block-pane-visits" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('block', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📋 Periodical School Visits &amp; 8-Point Checklist</div>
+                      <div class="sa-pane-subtitle">Record school inspection visits with the official 8-point Yes/No/Partially checklist and field photos.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="blockLogVisitCard" class="card" style="margin-bottom:20px; border-left:4px solid #10B981;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <div>
@@ -1885,7 +2155,38 @@
           <div id="blockAdminVisitsContainer"></div>
         </div>
 
-        <!-- BLOCK: CONSOLIDATED MONTHLY FEEDBACK REPORT TO DIET MASTER USER -->
+              </div>
+
+              <div id="block-pane-queue" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('block', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📹 Classroom Video Verification &amp; Mentoring Queue</div>
+                      <div class="sa-pane-subtitle">Review teacher classroom videos, student HPC observations, and send mentoring feedback.</div>
+                    </div>
+                  </div>
+                </div>
+        <div class="section-title">
+          <span>Classroom Video Verification Queue</span>
+          <span class="subtitle">Mentoring & Review</span>
+        </div>
+        <div id="blockVerificationQueueList">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+              </div>
+
+              <div id="block-pane-reports" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('block', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📦 Consolidated Monthly Report &amp; School Head Reviews</div>
+                      <div class="sa-pane-subtitle">Submit monthly block implementation feedback to DIET and resolve school challenges.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="blockMonthlyReportCard" class="card" style="margin-bottom:20px; border-left:4px solid #38BDF8;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
@@ -1929,7 +2230,6 @@
           <div id="blockMonthlyReportsHistory"></div>
         </div>
 
-        <!-- BLOCK: SCHOOL HEAD CHECKLISTS & CHALLENGE FOLLOW-UP -->
         <div id="blockSchoolReviewsAndChallengesCard" class="card" style="margin-bottom:20px; border-left:4px solid #F59E0B;">
           <span style="font-size:11px; font-weight:800; color:#FBBF24; text-transform:uppercase; letter-spacing:0.5px;">🏫 SCHOOL HEAD CHECKLISTS &amp; CHALLENGE FOLLOW-UP</span>
           <h3 style="font-family:'Outfit'; font-size:17px; color:#F8FAFC; margin:2px 0 10px;">Classroom Observations, Fortnightly Discussions &amp; Unresolved Challenges</h3>
@@ -1940,26 +2240,83 @@
           </div>
         </div>
 
-
-        <!-- Classroom Video Verification Queue -->
-        <div class="section-title">
-          <span>Classroom Video Verification Queue</span>
-          <span class="subtitle">Mentoring & Review</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="blockVerificationQueueList">
-          <!-- Populated dynamically via JS -->
-        </div>
-
       </section>
 
       <!-- ========================================================= -->
-      <!-- DASHBOARD 3: DISTRICT ADMIN DASHBOARD (DISTRICT-SCOPED)    -->
+      <!-- DASHBOARD 3: DISTRICT ADMIN DASHBOARD (DISTRICT-SCOPED)   -->
       <!-- ========================================================= -->
       <section id="dashboard-district-admin" class="view-section">
-
-        <!-- ========================================================================= -->
-        <!-- CLEAN UNIFIED DISTRICT ADMIN IDENTITY & SCOPED ACCESS CARD                -->
-        <!-- ========================================================================= -->
+        <div id="districtWorkspaceLayout" class="sa-workspace-layout role-ws-district">
+          <div id="districtDrawerBackdrop" class="sa-drawer-backdrop" onclick="App.closeRoleDrawer('district')"></div>
+          <aside id="districtSidebar" class="sa-sidebar" aria-label="District Admin Navigation">
+            <div class="sa-sidebar-head">
+              <div class="sa-sidebar-brand">
+                <div class="sa-sidebar-crest">🏢</div>
+                <div class="sa-sidebar-brand-text">
+                  <div class="sa-sidebar-brand-title">District Admin</div>
+                  <div class="sa-sidebar-brand-sub">Joint Director</div>
+                </div>
+              </div>
+              <button type="button" class="sa-sidebar-collapse-btn" onclick="App.toggleRoleSidebar('district')" title="Collapse / Expand Sidebar" aria-label="Toggle sidebar">
+                <span id="districtSidebarCollapseIcon">‹</span>
+              </button>
+              <button type="button" class="sa-drawer-close-btn" onclick="App.closeRoleDrawer('district')" title="Close Menu" aria-label="Close navigation menu">✕</button>
+            </div>
+            <nav class="sa-sidebar-nav" role="tablist" aria-label="District Admin Workspaces">
+              <div class="sa-nav-group">
+                <div class="sa-nav-group-label">District Oversight</div>
+                <button id="districtdock-overview" class="sa-nav-btn active" onclick="App.switchRoleSection('district', 'overview')" title="Home Overview">
+                  <span class="sa-nav-icon">🏠</span>
+                  <span class="sa-nav-label">Home Overview</span>
+                </button>
+                <button id="districtdock-governance" class="sa-nav-btn" onclick="App.switchRoleSection('district', 'governance')" title="Blocks, Schools &amp; Users">
+                  <span class="sa-nav-icon">🏛️</span>
+                  <span class="sa-nav-label">Blocks, Schools &amp; Users</span>
+                </button>
+                <button id="districtdock-visits" class="sa-nav-btn" onclick="App.switchRoleSection('district', 'visits')" title="Live School Visits">
+                  <span class="sa-nav-icon">🏫</span>
+                  <span class="sa-nav-label">Live School Visits</span>
+                </button>
+                <button id="districtdock-submissions" class="sa-nav-btn" onclick="App.switchRoleSection('district', 'submissions')" title="Verification Stream">
+                  <span class="sa-nav-icon">📹</span>
+                  <span class="sa-nav-label">Verification Stream</span>
+                </button>
+              </div>
+            </nav>
+            <div class="sa-sidebar-footer">
+              <div class="sa-nav-group-label" style="margin-bottom:6px;">Quick Tools</div>
+              <div class="sa-sidebar-tools">
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('district'); App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddBlockForm(true);" title="Add Block"><span>➕</span><span class="sa-nav-label">Add Block</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('district'); App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddSchoolForm(true);" title="Add School"><span>🏫</span><span class="sa-nav-label">Add School</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('district'); App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddUserForm(true);" title="Add User"><span>👤</span><span class="sa-nav-label">Add User</span></button>
+                <button type="button" class="sa-sidebar-tool-btn" onclick="App.closeRoleDrawer('district'); App.downloadScopedCsvReport();" title="Export District CSV"><span>📥</span><span class="sa-nav-label">Export CSV</span></button>
+              </div>
+            </div>
+          </aside>
+          <div class="sa-main">
+            <div class="sa-topbar">
+              <div class="sa-topbar-left">
+                <button type="button" class="sa-mobile-menu-btn" onclick="App.openRoleDrawer('district')" aria-label="Open navigation menu">
+                  <span>☰</span>
+                  <span class="sa-mobile-menu-label">Menu</span>
+                </button>
+                <div class="sa-breadcrumb">
+                  <span class="sa-breadcrumb-root" onclick="App.switchRoleSection('district', 'overview')">District Admin</span>
+                  <span class="sa-breadcrumb-sep">/</span>
+                  <span id="districtActiveSectionTitle" class="sa-breadcrumb-current">Home Overview</span>
+                </div>
+              </div>
+              <div class="sa-topbar-right">
+                <button type="button" class="sa-btn-primary sa-topbar-cta" onclick="App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddBlockForm(true);">➕ <span>Add Block</span></button>
+                <button type="button" class="sa-btn-ghost" onclick="App.switchRoleSection('district', 'visits')">🏫 Visits</button>
+              </div>
+            </div>
+            <div class="sa-command-shell">
+              <div id="district-pane-overview" class="sa-pane active">
         <div class="user-access-overview-card theme-district">
           <div class="user-identity-header">
             <div class="user-identity-left">
@@ -1975,13 +2332,13 @@
               </div>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddBlockForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800;">
+              <button onclick="App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddBlockForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#D97706,#F59E0B); color:#0F172A; font-weight:800;">
                 ➕ Add New Block
               </button>
-              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
+              <button onclick="App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddSchoolForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#059669,#10B981); color:#FFF; font-weight:800;">
                 🏫 Add New School
               </button>
-              <button onclick="document.getElementById('districtAddBlockCard')?.scrollIntoView({behavior:'smooth'}); App.toggleDistrictAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
+              <button onclick="App.goToRoleTarget('district', 'governance', 'districtAddBlockCard'); App.toggleDistrictAddUserForm(true);" class="task-action-btn-primary" style="background:linear-gradient(135deg,#4F46E5,#6366F1); color:#FFF; font-weight:800;">
                 👤 Add User
               </button>
               <button onclick="App.openUserAccessModal()" class="task-action-btn-secondary" title="View Full Access & Permissions">
@@ -2026,19 +2383,28 @@
           </div>
         </div>
 
-        <!-- Scoped Boundary Notification -->
-        <div class="boundary-banner restricted" style="margin-bottom:14px;">
-          <div class="boundary-icon">🏢</div>
-          <div class="boundary-text">
-            <h4 id="districtAdminHeaderScope">Gangtok District Oversight Console</h4>
-            <p><strong>Strict Jurisdictional Boundary:</strong> You have monitoring visibility <em>strictly over blocks, schools, and teachers inside your assigned district</em>. Horizontal access to peer districts (e.g. Pakyong, Namchi, Gyalshing) is completely isolated to preserve administrative autonomy.</p>
+        <div class="stats-grid">
+          <div class="stat-metric-card">
+            <div id="distMetricBlocks" class="stat-metric-val">2</div>
+            <div class="stat-metric-lbl">Educational Blocks</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="distMetricSchools" class="stat-metric-val">3</div>
+            <div class="stat-metric-lbl">Government Schools</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="distMetricTeachers" class="stat-metric-val">5</div>
+            <div class="stat-metric-lbl">Registered Teachers</div>
+          </div>
+          <div class="stat-metric-card">
+            <div id="distMetricCompletionRate" class="stat-metric-val" style="color:#10B981;">82%</div>
+            <div class="stat-metric-lbl">District Compliance</div>
           </div>
         </div>
 
-        <!-- ATTRACTIVE 4-MODULE CARTS GRID (DISTRICT ADMIN) -->
         <div class="module-carts-grid">
           <!-- Cart 1: Blocks in District -->
-          <div class="module-cart cart-amber" onclick="document.getElementById('districtBlocksList')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-amber" onclick="App.goToRoleTarget('district', 'governance', 'districtBlocksList')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(245,158,11,0.15); color:#FBBF24;">🏢</div>
@@ -2054,7 +2420,7 @@
           </div>
 
           <!-- Cart 2: Block-wise Schools -->
-          <div class="module-cart cart-cyan" onclick="document.getElementById('districtBlocksList')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-cyan" onclick="App.goToRoleTarget('district', 'governance', 'districtBlocksList')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(6,182,212,0.15); color:#38BDF8;">🏫</div>
@@ -2070,7 +2436,7 @@
           </div>
 
           <!-- Cart 3: School-wise Registered Teachers -->
-          <div class="module-cart cart-emerald" onclick="document.getElementById('districtBlocksList')?.scrollIntoView({behavior:'smooth'})">
+          <div class="module-cart cart-emerald" onclick="App.goToRoleTarget('district', 'governance', 'districtBlocksList')">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(16,185,129,0.15); color:#34D399;">👩‍🏫</div>
@@ -2086,7 +2452,7 @@
           </div>
 
           <!-- Cart 4: School Visits Tracker (II.e) -->
-          <div class="module-cart cart-purple" onclick="document.getElementById('districtSchoolVisitsCard')?.scrollIntoView({behavior:'smooth'})" style="cursor:pointer;">
+          <div class="module-cart cart-purple" onclick="App.goToRoleTarget('district', 'visits', 'districtSchoolVisitsCard')" style="cursor:pointer;">
             <div>
               <div class="module-cart-header">
                 <div class="module-cart-icon-wrapper" style="background:rgba(139,92,246,0.15); color:#C084FC;">📋</div>
@@ -2097,13 +2463,19 @@
             </div>
             <div class="module-cart-footer">
               <span id="distCartVisitsCoverage" class="module-cart-stat">Visits Synced</span>
-              <button class="module-cart-btn" onclick="event.stopPropagation(); document.getElementById('districtSchoolVisitsCard')?.scrollIntoView({behavior:'smooth'})">Track Visits →</button>
+              <button class="module-cart-btn" onclick="event.stopPropagation(); App.goToRoleTarget('district', 'visits', 'districtSchoolVisitsCard')">Track Visits →</button>
             </div>
           </div>
         </div>
 
+        <div class="boundary-banner restricted" style="margin-bottom:14px;">
+          <div class="boundary-icon">🏢</div>
+          <div class="boundary-text">
+            <h4 id="districtAdminHeaderScope">Gangtok District Oversight Console</h4>
+            <p><strong>Strict Jurisdictional Boundary:</strong> You have monitoring visibility <em>strictly over blocks, schools, and teachers inside your assigned district</em>. Horizontal access to peer districts (e.g. Pakyong, Namchi, Gyalshing) is completely isolated to preserve administrative autonomy.</p>
+          </div>
+        </div>
 
-        <!-- DISTRICT ADMIN ACTION CENTER & IMMEDIATE TASKS -->
         <div class="action-center-container">
           <div class="action-center-header">
             <div>
@@ -2125,7 +2497,7 @@
               </div>
               <p class="action-task-desc">Review early childhood literacy benchmarks across Gangtok Block (82%) vs Khamdong Block (78%). Identify lower-performing schools needing intervention.</p>
               <div class="action-task-footer">
-                <button onclick="document.getElementById('districtBlocksList')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
+                <button onclick="App.goToRoleTarget('district', 'governance', 'districtBlocksList')" class="task-action-btn-primary" style="background:linear-gradient(135deg, #10B981, #059669);">
                   📊 Compare Blocks →
                 </button>
               </div>
@@ -2138,7 +2510,7 @@
               </div>
               <p class="action-task-desc">Perform randomized audits of verified classroom video demonstrations to ensure compliance with NCF-FS Foundational Stage standards.</p>
               <div class="action-task-footer">
-                <button onclick="document.getElementById('districtVerificationStream')?.scrollIntoView({behavior:'smooth'})" class="task-action-btn-primary">
+                <button onclick="App.goToRoleTarget('district', 'submissions', 'districtVerificationStream')" class="task-action-btn-primary">
                   🔍 Spot-Check Stream →
                 </button>
               </div>
@@ -2172,27 +2544,18 @@
           </div>
         </div>
 
-        <!-- District Metrics -->
-        <div class="stats-grid">
-          <div class="stat-metric-card">
-            <div id="distMetricBlocks" class="stat-metric-val">2</div>
-            <div class="stat-metric-lbl">Educational Blocks</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="distMetricSchools" class="stat-metric-val">3</div>
-            <div class="stat-metric-lbl">Government Schools</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="distMetricTeachers" class="stat-metric-val">5</div>
-            <div class="stat-metric-lbl">Registered Teachers</div>
-          </div>
-          <div class="stat-metric-card">
-            <div id="distMetricCompletionRate" class="stat-metric-val" style="color:#10B981;">82%</div>
-            <div class="stat-metric-lbl">District Compliance</div>
-          </div>
-        </div>
+              </div>
 
-        <!-- Corresponding Blocks in this District + Add New Block & School Under District -->
+              <div id="district-pane-governance" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('district', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🏛️ District Blocks, Schools &amp; User Governance</div>
+                      <div class="sa-pane-subtitle">Add and manage Educational Blocks, Government Schools, Block Admins, School Heads, and Teachers in your District.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="districtAddBlockCard" class="card" style="margin-bottom:16px; border-left:4px solid #F59E0B;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
@@ -2331,9 +2694,18 @@
           <!-- Populated dynamically via JS -->
         </div>
 
-        <!-- ========================================================================= -->
-        <!-- II.e: SCHOOL PERIODICAL VISITS TRACKER (DISTRICT ADMIN)                   -->
-        <!-- ========================================================================= -->
+              </div>
+
+              <div id="district-pane-visits" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('district', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">🏫 Live School Periodical Visits Tracker</div>
+                      <div class="sa-pane-subtitle">Filter block inspection visits by Block, Status, or Search across your District.</div>
+                    </div>
+                  </div>
+                </div>
         <div id="districtSchoolVisitsCard" class="card" style="margin-bottom:20px; border-left:4px solid #F59E0B;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
             <div>
@@ -2382,8 +2754,18 @@
           </div>
         </div>
 
+              </div>
 
-        <!-- District Submissions Log -->
+              <div id="district-pane-submissions" class="sa-pane">
+                <div class="sa-pane-header">
+                  <div class="sa-pane-title-group">
+                    <button class="sa-back-btn" onclick="App.switchRoleSection('district', 'overview')">← Overview</button>
+                    <div>
+                      <div class="sa-pane-title">📹 District Verification &amp; Submissions Log</div>
+                      <div class="sa-pane-subtitle">Monitor verified classroom submissions and pedagogical reviews across all blocks in your District.</div>
+                    </div>
+                  </div>
+                </div>
         <div class="section-title">
           <span>District Evidence & Verification Stream</span>
           <span class="subtitle">Submitted Videos</span>
@@ -2392,6 +2774,10 @@
           <!-- Populated dynamically via JS -->
         </div>
 
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ========================================================= -->

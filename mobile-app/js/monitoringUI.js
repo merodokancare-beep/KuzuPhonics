@@ -1456,6 +1456,87 @@ const MonitoringUI = {
         submitBtn.textContent = '💾 Save Profile';
       }
     }
+  },
+
+  // ============================================================================
+  // 9. UNIFIED CLEAN SIDEBAR WORKSPACE CONTROLLER (TEACHER, SCHOOL, BLOCK, DISTRICT)
+  // Mirrors Super Admin's collapsible left sidebar + focused panes architecture
+  // ============================================================================
+  switchRoleSection(roleKey, paneKey = 'overview') {
+    const labelsMap = {
+      teacher: {
+        overview: 'Home Overview',
+        tasks: 'Assigned Tasks',
+        calendar: 'Weekly Calendar & 2027 Guide',
+        phonemes: '44 Phonemes & Song'
+      },
+      school: {
+        overview: 'Home Overview',
+        review: 'Monthly Academic Review',
+        teachers: 'Teachers & Feedback',
+        nominations: 'Training Nominations'
+      },
+      block: {
+        overview: 'Home Overview',
+        schools: 'Schools & Users',
+        visits: 'School Visits',
+        queue: 'Video Verification Queue',
+        reports: 'Monthly Report & Reviews'
+      },
+      district: {
+        overview: 'Home Overview',
+        governance: 'Blocks, Schools & Users',
+        visits: 'Live School Visits',
+        submissions: 'Verification Stream'
+      }
+    };
+
+    const ws = document.getElementById(`${roleKey}WorkspaceLayout`);
+    if (!ws) return;
+
+    ws.querySelectorAll('.sa-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById(`${roleKey}-pane-${paneKey}`)?.classList.add('active');
+
+    ws.querySelectorAll('.sa-nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`${roleKey}dock-${paneKey}`)?.classList.add('active');
+
+    const titleEl = document.getElementById(`${roleKey}ActiveSectionTitle`);
+    if (titleEl) {
+      titleEl.textContent = (labelsMap[roleKey] && labelsMap[roleKey][paneKey]) || 'Workspace';
+    }
+
+    this.closeRoleDrawer(roleKey);
+    const mainCol = ws.querySelector('.sa-main');
+    if (mainCol && typeof mainCol.scrollIntoView === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  },
+
+  goToRoleTarget(roleKey, paneKey, targetId = '') {
+    this.switchRoleSection(roleKey, paneKey);
+    if (targetId) {
+      setTimeout(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
+  },
+
+  toggleRoleSidebar(roleKey) {
+    const ws = document.getElementById(`${roleKey}WorkspaceLayout`);
+    const icon = document.getElementById(`${roleKey}SidebarCollapseIcon`);
+    if (!ws) return;
+    const collapsed = ws.classList.toggle('sidebar-collapsed');
+    if (icon) icon.textContent = collapsed ? '›' : '‹';
+  },
+
+  openRoleDrawer(roleKey) {
+    document.getElementById(`${roleKey}Sidebar`)?.classList.add('drawer-open');
+    document.getElementById(`${roleKey}DrawerBackdrop`)?.classList.add('active');
+  },
+
+  closeRoleDrawer(roleKey) {
+    document.getElementById(`${roleKey}Sidebar`)?.classList.remove('drawer-open');
+    document.getElementById(`${roleKey}DrawerBackdrop`)?.classList.remove('active');
   }
 };
 
